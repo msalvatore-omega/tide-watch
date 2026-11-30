@@ -11,6 +11,16 @@
 
 export const CHANGELOG = [
   {
+    version: '2.14.0',
+    date: '2026-11-30',
+    title: 'A fuller week on a wide screen',
+    changes: [
+      { kind: 'new', text: 'On a computer or other wide screen, each day of the Week page now has its figures alongside the curve: the highest and lowest water, the range between them, sunrise, sunset and hours of daylight, and a flag when a high water reaches flood stage or a large range ends that day.' },
+      { kind: 'improved', text: 'On a wide screen the week\'s curves are taller and the moon phase is named for each day, so the seven days fill the page.' },
+      { kind: 'improved', text: 'On a wide screen the Week table shows its days as cards side by side instead of one long list.' },
+    ],
+  },
+  {
     version: '2.13.0',
     date: '2026-11-30',
     title: 'Made for bigger screens too',

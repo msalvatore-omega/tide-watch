@@ -8,13 +8,15 @@ import { sunTimes, moonPhase } from '../astro.js'
 import { floodStage } from '../history.js'
 import { MoonDisc } from './Instruments.jsx'
 import { useWidth } from './useWidth.js'
+import { useMedia, DESKTOP } from '../useMedia.js'
 
 const STRIP_H = 88
+const STRIP_H_WIDE = 110 // desktops: taller curves, so the week fills the screen
 const TOP = 32 // room for HW labels above the curve
 const BOTTOM = 30 // room for LW labels below it
 const DAY = 86400e3
 
-function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isToday, bigEnds, flood }) {
+function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isToday, bigEnds, flood, STRIP_H }) {
   const start = Date.parse(`${day}T00:00:00Z`) - dayOffset
   const x = (t) => ((t - start) / DAY) * width
   const y = (h) => TOP + (1 - (h - lo) / (hi - lo || 1)) * (STRIP_H - TOP - BOTTOM)
@@ -58,8 +60,42 @@ function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isTod
   )
 }
 
+/** Desktops: the day's figures beside its curve. */
+function DaySummary({ list, sun, dayOffset, bigEnds, flood }) {
+  const highs = list.filter((e) => e.type === 'H')
+  const lows = list.filter((e) => e.type === 'L')
+  const top = highs.length ? Math.max(...highs.map((e) => e.height)) : null
+  const bottom = lows.length ? Math.min(...lows.map((e) => e.height)) : null
+  const stage = list.map((e) => floodStage(e.height, flood)).find(Boolean)
+  const big = list.some((e) => bigEnds.has(e.time.getTime()))
+  const daylight = sun?.sunrise && sun?.sunset ? sun.sunset - sun.sunrise : null
+  return (
+    <div className="strip-sum">
+      <div className="sum-levels">
+        {top != null && <span className="sum-high">▲ {ft(top)}</span>}
+        {bottom != null && <span className="sum-low">▼ {ft(bottom)}</span>}
+        {top != null && bottom != null && <small>range {ft(top - bottom)}</small>}
+      </div>
+      {sun?.sunrise && (
+        <div className="sum-sun">
+          <Icon name="sunrise" /> {formatAtStation(sun.sunrise, dayOffset)}
+          <Icon name="sunset" /> {formatAtStation(sun.sunset, dayOffset)}
+          {daylight && <small>{Math.floor(daylight / 3600e3)}h {String(Math.round((daylight % 3600e3) / 60e3)).padStart(2, '0')}m light</small>}
+        </div>
+      )}
+      {(stage || big) && (
+        <div className="sum-flags">
+          {stage && <span className="sum-flag flood"><Icon name="wave" /> {stage} flood stage</span>}
+          {big && <span className="sum-flag big"><Icon name="warning" /> large range</span>}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function WeekTable({ events, now, offsetMs, station, alerts, flood }) {
   const [view, setView] = useState('chart')
+  const wide = useMedia(DESKTOP)
   const [ref, width] = useWidth()
   const today = stationDate(now, offsetMs)
   // Seven calendar days from today (calendar arithmetic, so a clock change can't skip or repeat a day).
@@ -105,17 +141,20 @@ export default function WeekTable({ events, now, offsetMs, station, alerts, floo
         <div className="strip-row axis" aria-hidden="true">
           <div className="strip-day" />
           <div className="strip-axis">{hours.map((h, i) => <span key={i}>{h}</span>)}</div>
+          {wide && <div className="strip-sum-head">The day</div>}
         </div>
         {rows.map((r, i) => (
           <div key={r.day} className={`strip-row${r.day === today ? ' today' : ''}${r.list.some((e) => floodStage(e.height, flood)) ? ' flood' : ''}`}>
             <div className="strip-day">
               <strong>{formatDay(r.day).split(',')[0]}</strong>
               <span>{Number(r.day.slice(8))}</span>
-              <MoonDisc moon={r.moon} size={16} south={station?.lat < 0} />
+              <MoonDisc moon={r.moon} size={wide ? 22 : 16} south={station?.lat < 0} />
+              {wide && <small className="strip-moon">{r.moon.name}</small>}
             </div>
             <div className="strip-plot" ref={i === 0 ? ref : undefined}>
-              {width > 0 && <DayStrip {...r} events={events} width={width} lo={lo} hi={hi} now={now} isToday={r.day === today} bigEnds={bigEnds} flood={flood} />}
+              {width > 0 && <DayStrip {...r} events={events} width={width} lo={lo} hi={hi} now={now} isToday={r.day === today} bigEnds={bigEnds} flood={flood} STRIP_H={wide ? STRIP_H_WIDE : STRIP_H} />}
             </div>
+            {wide && <DaySummary {...r} bigEnds={bigEnds} flood={flood} />}
           </div>
         ))}
         <p className="legend-line" aria-hidden="true">
