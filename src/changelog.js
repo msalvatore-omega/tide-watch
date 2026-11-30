@@ -11,6 +11,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.13.0',
+    date: '2026-11-30',
+    title: 'Made for bigger screens too',
+    changes: [
+      { kind: 'new', text: 'On a computer or other wide screen Tidely now spreads out: the tide graph is larger and sits beside the next high and low water and the weather, and the tabs share a row with your favorite stations.' },
+      { kind: 'new', text: 'On a wide screen the Map page lists every gauge in view beside the map, with its reading and how it stands against the prediction. Tap one to find it on the map.' },
+      { kind: 'improved', text: 'On a wide screen the Info page shows its sections as cards in two columns, already open.' },
+      { kind: 'improved', text: 'On tablets and computers the tide graph is taller, shows more hours across, and its figures are larger. Phones look the same as before.' },
+    ],
+  },
+  {
     version: '2.12.0',
     date: '2026-11-28',
     title: 'A simpler Now page, and a new Info page',

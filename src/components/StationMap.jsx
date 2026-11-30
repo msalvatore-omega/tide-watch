@@ -7,6 +7,7 @@ import 'leaflet/dist/leaflet.css'
 import { fetchLevelNow, fetchNextTides, fetchConditions } from '../noaa.js'
 import { ft, formatCountdown, tempText } from '../tides.js'
 import { diffText } from '../surge.js'
+import { useMedia, DESKTOP } from '../useMedia.js'
 
 const MAX_LEVELS = 30 // gauges read at once: the nearest to the middle of the map
 // A gauge is coloured by how far its reading stands above or below the prediction (feet).
@@ -30,6 +31,7 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
   const layer = useRef(null)
   const handlers = useRef({})
   const levelLayer = useRef(null)
+  const wide = useMedia(DESKTOP)
   const gaugeMarkers = useRef(new Map()) // station id → its dot, to colour once it is read
   const [view, setView] = useState(0) // bumps when the map stops moving
   const [levels, setLevels] = useState(() => new Map()) // station id → reading, or null for none
@@ -246,6 +248,13 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
     }
   }, [levels, stations, liveIds, liveOnly, currentId])
 
+  const showOnMap = (id) => {
+    const marker = gaugeMarkers.current.get(id)
+    if (!marker || !map.current) return
+    map.current.panTo(marker.getLatLng())
+    marker.openPopup()
+  }
+
   const shownLevels = inView.ids.map((id) => [stations?.find((s) => s.id === id), levels.get(id)]).filter(([s, r]) => s && r)
 
   return (
@@ -266,10 +275,31 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
           : shownLevels.length ? `Height of tide observed now at ${shownLevels.length} gauge${shownLevels.length === 1 ? '' : 's'}${inView.more ? ' nearest the middle; zoom in for the rest' : ''}${crowded ? `. ${crowded} more ${crowded === 1 ? 'has' : 'have'} no room for a label: zoom in, or tap the gauge` : ''}. ▲ rising · ▼ falling · ◆ steady.`
           : 'Reading the gauges…'}
       </p>
-      {/* the same readings as text, for screen readers */}
-      <ul className="sr-only">
-        {shownLevels.map(([s, r]) => <li key={s.id}>{s.name}: {ft(r.height)}{r.trend ? `, ${TREND[r.trend]}` : ''}{r.diff != null ? `, ${diffText(r.diff)}` : ''}</li>)}
-      </ul>
+      {wide ? (
+        // Wide screens: the readings in view, listed beside the map; tap one to find it.
+        <section className="map-list" aria-label="Tide gauges in view">
+          <h3>Gauges in view</h3>
+          {shownLevels.length ? (
+            <ul>
+              {shownLevels.map(([s, r]) => (
+                <li key={s.id}>
+                  <button type="button" className={s.id === currentId ? 'on' : ''} onClick={() => showOnMap(s.id)} aria-label={`${s.name}: ${ft(r.height)}${r.trend ? `, ${TREND[r.trend]}` : ''}${r.diff != null ? `, ${diffText(r.diff)}` : ''}. Show on the map.`}>
+                    <i style={{ background: surgeColour(r.diff) }} />
+                    <span className="map-list-name">{s.name}</span>
+                    <b>{ft(r.height)}{r.trend ? ` ${ARROW[r.trend]}` : ''}</b>
+                    {r.diff != null && <small>{diffText(r.diff)}</small>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="hint">{liveIds ? 'Reading the gauges…' : 'Finding the tide gauges…'}</p>}
+        </section>
+      ) : (
+        // the same readings as text, for screen readers
+        <ul className="sr-only">
+          {shownLevels.map(([s, r]) => <li key={s.id}>{s.name}: {ft(r.height)}{r.trend ? `, ${TREND[r.trend]}` : ''}{r.diff != null ? `, ${diffText(r.diff)}` : ''}</li>)}
+        </ul>
+      )}
       <p className="legend-line">
         <span>Gauge colour, observed against predicted:</span>
         {[...SURGE].reverse().map((b) => <span key={b.from}><i className="lg" style={{ background: b.colour }} /> {b.key(ft)}</span>)}

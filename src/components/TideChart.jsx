@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { heightAt, seriesAt, offsetAt, formatStationTime, formatAtStation, ft, hNum, isMetric } from '../tides.js'
 import { sunTimes } from '../astro.js'
 import Icon from './Icon.jsx'
+import { useMedia, ROOMY } from '../useMedia.js'
 
 const PAD = { top: 44, bottom: 50, left: 6, right: 14 }
 const GAUGE_W = 58
 const PAST_H = 9
-const SCREEN_H = 33 // hours across one screen-width
+const SCREEN_H = 33 // hours across one phone-width; wider screens show more, up to 60
 const FUTURE_H = 7 * 24
 
 /**
@@ -20,12 +21,14 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
   const scroller = useRef(null)
   const [away, setAway] = useState(false)
   // With `gauge`, a level gauge stands still at the left on the same scale as the curve.
-  const PLOT_H = gauge ? 230 : 190
+  const roomy = useMedia(ROOMY)
+  const PLOT_H = gauge ? (roomy ? 330 : 230) : 190
   // With the station's position, sunrise and sunset are marked in a strip along the foot.
   const SUN_H = coords ? 40 : 0
   const HEIGHT = PLOT_H + SUN_H
   const view = Math.max(0, full - (gauge ? GAUGE_W : 0)) // visible width of the scrolling part
-  const pxPerHour = (view - PAD.left - PAD.right) / SCREEN_H
+  const hoursShown = Math.min(60, Math.max(SCREEN_H, view / 20)) // about 20 px an hour at most
+  const pxPerHour = (view - PAD.left - PAD.right) / hoursShown
   const width = Math.round(PAD.left + PAD.right + pxPerHour * (PAST_H + FUTURE_H))
 
   const start = now.getTime() - PAST_H * 3600e3

@@ -42,7 +42,7 @@ function RecordScale({ level, records, flood, offsetMs }) {
   )
 }
 
-export default function HistoryFacts({ history, flood, now, offsetMs }) {
+export default function HistoryFacts({ history, flood, now, offsetMs, open = false }) {
   if (history.status === 'loading') return <div className="panel history"><p className="hint history-loading"><Icon name="history" /> Searching records…</p></div>
   if (history.status !== 'ok') return null
   const { level, dir, current, lastFlood, records } = history.data
@@ -73,7 +73,7 @@ export default function HistoryFacts({ history, flood, now, offsetMs }) {
   const unusual = current ? now - current.time >= 3 * DAY : Boolean(records)
 
   return (
-    <details className="panel history">
+    <details className="panel history" open={open || undefined}>
       <summary>
         <Icon name="history" /> <strong className="history-title">History</strong>
         <span className={unusual ? 'history-headline unusual' : 'history-headline'}>{headline}</span>

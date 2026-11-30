@@ -46,7 +46,7 @@ reading, next high and low water, wind and temperatures, then make it your stati
 star it. Shows your own position on request.
 
 Also: search by zip code, name or nearest, with tide-gauge badges; ★ favorites; a **share** button (picture card + link);
-installable to a phone's home screen; dark mode; no axe WCAG 2 AA violations;
+installable to a phone's home screen; a wider layout on tablets and computers (graph beside the next tides and weather, map with a gauge list, Info in two columns); dark mode; no axe WCAG 2 AA violations;
 shareable links (`?station=8574680&tab=week`).
 
 **Offline**: the app and the tide data for stations you've viewed (plus favorites) are

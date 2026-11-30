@@ -9,6 +9,7 @@ import { useFloodLevels, useHistoryFacts, floodStage } from './history.js'
 import HistoryFacts from './components/HistoryFacts.jsx'
 import TideChart from './components/TideChart.jsx'
 import MapTab from './components/MapTab.jsx'
+import { useMedia, DESKTOP } from './useMedia.js'
 import StationPicker from './components/StationPicker.jsx'
 import Instruments, { freshWeather, MoonDisc } from './components/Instruments.jsx'
 import WhatsNew from './components/WhatsNew.jsx'
@@ -94,6 +95,8 @@ function Tidely() {
   // Save favorites' predictions in the background so they're available offline.
   const favoriteIds = favs.favorites.map((f) => f.id).join(',')
   const glances = useFavoriteGlances(favs.favorites)
+  // On a wide screen there is room to show every Info row open, side by side.
+  const desktop = useMedia(DESKTOP)
   useEffect(() => {
     if (!online || !favoriteIds) return
     const timer = setTimeout(() => {
@@ -441,11 +444,11 @@ function Tidely() {
       {tide && view && tab === 'info' && (
         <div className="folds">
           {marine?.forecast.length > 0 && (
-            <Fold icon="cloud" title="Marine forecast" hint={marine.forecast[0].name}>
+            <Fold open={desktop} icon="cloud" title="Marine forecast" hint={marine.forecast[0].name}>
               <Marine marine={marine} now={now} offsetMs={tide.offsetMs} />
             </Fold>
           )}
-          <Fold icon="sun" title="Sun and moon" hint={moonPhase(now).name}>
+          <Fold open={desktop} icon="sun" title="Sun and moon" hint={moonPhase(now).name}>
             <Instruments
               south={south}
               now={now}
@@ -455,7 +458,7 @@ function Tidely() {
               offsetMs={tide.offsetMs}
             />
           </Fold>
-          <Fold icon="chat" title="Quick answers" hint="summary · weekend">
+          <Fold open={desktop} icon="chat" title="Quick answers" hint="summary · weekend">
             <Glance
               key={stationId}
               station={station}
@@ -471,9 +474,9 @@ function Tidely() {
               weather={weather.status === 'ok' ? weather.data : null}
             />
           </Fold>
-          {live && <HistoryFacts history={historyFacts} flood={flood} now={now} offsetMs={tide.offsetMs} />}
+          {live && <HistoryFacts open={desktop} history={historyFacts} flood={flood} now={now} offsetMs={tide.offsetMs} />}
           {station && (
-            <Fold icon="range" title="Large ranges" hint={swing.alerts?.length ? `${swing.alerts.length} this week` : 'none this week'}>
+            <Fold open={desktop} icon="range" title="Large ranges" hint={swing.alerts?.length ? `${swing.alerts.length} this week` : 'none this week'}>
               <AlertsPanel
                 station={station}
                 now={now}
@@ -514,9 +517,13 @@ function Tidely() {
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** A row that opens: keeps the secondary panels out of the way until wanted. */
-function Fold({ icon, title, hint, children }) {
+/**
+ * A row that opens on tap. `open` only sets how it starts (and follows a change of
+ * screen size); once you open or close it yourself, it stays as you left it.
+ */
+function Fold({ icon, title, hint, children, open = false }) {
   return (
-    <details className="fold">
+    <details className="fold" open={open || undefined}>
       <summary><Icon name={icon} size="1.3em" /> <strong>{title}</strong>{hint && <small>{hint}</small>}</summary>
       <div className="fold-body">{children}</div>
     </details>
