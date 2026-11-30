@@ -65,7 +65,7 @@ export const EXPLAIN = {
   history: {
     title: 'History',
     how: [
-      'The bar runs from the lowest water ever measured here to the highest. The red marker is the height now; the hatched part is above flood stage.',
+      'The bar runs from the lowest water ever measured here to the highest. The orange marker is the height now; the hatched part is above flood stage.',
       'Open it for when the water was last this high or low, and when it last reached flood stage.',
     ],
     terms: ['observed', 'flood stage', 'chart datum'],
@@ -81,7 +81,7 @@ export const EXPLAIN = {
   sun: {
     title: 'Sun and moon',
     how: [
-      'The bar is the 24 hours of today: yellow is daylight, the red marker is now. The moon is drawn as it looks tonight, with today\'s moonrise and moonset beneath (about once a month a day has no moonrise, or no moonset).',
+      'The bar is the 24 hours of today: the pale part is daylight, the dark parts are night and the orange marker is now. The moon is drawn as it looks tonight, with today\'s moonrise and moonset beneath (about once a month a day has no moonrise, or no moonset).',
       'Around new and full moon the tides are springs, with larger ranges; around the half moons they are neaps.',
     ],
     terms: ['springs', 'neaps'],
@@ -89,8 +89,8 @@ export const EXPLAIN = {
   week: {
     title: 'The week',
     how: [
-      'Each row is one day from midnight to midnight, with the tide drawn as a curve. Grey shading is night.',
-      'Blue dots are high water and amber dots low water, with the time above and the height below. A ring marks the end of an unusually large range.',
+      'Each row is one day from midnight to midnight, with the tide drawn as a curve. Light shading is night. Today\'s row is tinted, with an orange line at now.',
+      'Filled dots are high water and open dots low water, with the time above and the height below. An orange ring marks the end of an unusually large range. On a phone, the figure on the right is the day\'s range, the difference between its highest and lowest water, with a bar to compare the days.',
     ],
     terms: ['high water', 'low water', 'tidal range', 'chart datum'],
   },

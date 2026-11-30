@@ -1509,3 +1509,86 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
   .map-list b { font-family: var(--figures); font-size: 1.15rem; }
   .map-list button.on { background: var(--shallow); }
 }
+
+/* --- Info tab in the Chart Room look --- */
+.fold > summary strong, .folds > details.history .history-title {
+  font-family: var(--figures); font-size: 1.3rem; font-weight: 700; letter-spacing: 0.01em; color: var(--ink);
+}
+.fold > summary .icon, .folds > details.history > summary .icon { color: var(--brand); }
+.folds { border-radius: 20px; }
+@media (min-width: 1080px) { .folds > details.fold, .folds > details.history { border-radius: 20px; box-shadow: none; } }
+.explain-btn, .explain-btn.corner { background: var(--panel); color: var(--muted); border: 1.5px solid var(--border); }
+/* Marine warnings: amber for warnings and advisories, the flood red only for the most severe */
+.wx-alert { border: 1px solid var(--border); background: var(--chip); color: var(--ink); border-radius: 12px; }
+.wx-alert.sev-2 { border-color: var(--warn-line); background: var(--warn-bg); color: var(--warn-ink); }
+.wx-alert.sev-3, .wx-alert.sev-4 { border-color: #e0806a; background: #fde4dc; color: #7a1f0b; }
+.wx-alert small { color: inherit; }
+.wx-alert-detail { background: var(--bg); }
+.wx-forecast dt { color: var(--muted); }
+@media (prefers-color-scheme: dark) { .wx-alert.sev-3, .wx-alert.sev-4 { background: #3d1a10; border-color: #7a3a22; color: #ffcbb8; } }
+/* Sun and moon: the day as one bar, night in ink, daylight warm, now in orange */
+.daybar-wrap { background: none; box-shadow: none; }
+.daybar { height: 10px; border-radius: 5px; background: var(--ink); }
+.daybar-day { background: #f3d58a; border-radius: 5px; }
+.daybar-now { background: var(--now); box-shadow: 0 0 0 2px var(--panel); }
+.daybar-labels { font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: dark) { .daybar { background: #26404f; } .daybar-day { background: #c9a24a; } }
+/* Quick answers */
+.glance-btn { background: var(--bg); border: 1px solid transparent; box-shadow: none; border-radius: 14px; color: var(--ink); }
+.glance-btn .icon, .glance-icon { color: var(--brand); }
+.glance-btn.on { background: var(--shallow); border-color: var(--brand); }
+.glance-short { color: var(--muted); }
+.glance-answer { background: var(--bg); box-shadow: none; }
+.ai-ask input { background: var(--bg); }
+/* History scale: flat track, orange marker for now, hatched above flood stage */
+.scale-bar { background: var(--shallow); }
+.scale-now { background: var(--now); box-shadow: 0 0 0 2px var(--panel); }
+.scale-now span { font-family: var(--figures); font-size: 0.9rem; }
+.scale-flood { background: repeating-linear-gradient(135deg, rgba(196, 73, 13, 0.5) 0 4px, transparent 4px 8px); }
+.scale-flood-tick { background: var(--now); }
+.scale-flood-tick span { color: var(--muted); }
+.history-headline.unusual, .folds > details.history .history-headline.unusual { color: var(--signal-ink); }
+/* Large ranges: plain rows, figures in the instrument face */
+.alert-list li { border-left: 0; background: var(--bg); border-radius: 12px; }
+.alert-list li.live { background: var(--signal-bg); }
+.swing .size, .when { font-family: var(--figures); font-variant-numeric: tabular-nums; }
+.swing .size { font-size: 1.35rem; }
+.when { font-size: 1.1rem; }
+.when small, .swing .ratio { font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+.alert-controls select { border-radius: 12px; }
+.alert-banner { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+.alert-banner.surge { background: var(--signal-bg); color: var(--signal-ink); border-color: transparent; }
+.badge, .whatsnew-tag.fresh { background: var(--now); color: #fff; }
+.secondary.ghost { color: var(--brand); border-color: var(--brand); }
+@media (prefers-color-scheme: dark) { .badge, .whatsnew-tag.fresh { color: #06141f; } }
+
+/* --- Shared pieces: station search, What's new, tour, help, week table, legends --- */
+.picker { box-shadow: none; border-radius: 20px; }
+.kind.live, .map-pop .kind.live { color: var(--ink); background: var(--chip); }
+.kind.live::first-letter { color: var(--brand); }
+.whatsnew-dot { background: var(--now); }
+.whatsnew, .help { box-shadow: 0 12px 40px rgb(0 0 0 / 0.25); }
+.whatsnew-head h2, .whatsnew-list h3, .tour h2 { font-family: var(--figures); font-weight: 700; letter-spacing: 0.01em; }
+.whatsnew-head h2 { font-size: 1.5rem; }
+.whatsnew-list h3 { font-size: 1.3rem; }
+.whatsnew-list > li.unread { background: color-mix(in srgb, var(--now) 5%, transparent); }
+.kind-tag.new { background: var(--shallow); color: var(--ink); }
+.kind-tag.improved { background: var(--chip); color: var(--ink); }
+.kind-tag.fixed { background: var(--warn-bg); color: var(--warn-ink); }
+.tour { box-shadow: 0 12px 40px rgb(0 0 0 / 0.25); }
+.tour h2 { font-size: 1.7rem; }
+.tour-nav .primary { background: var(--brand); color: var(--on-brand); }
+.tour-nav .primary:focus-visible { outline-offset: 3px; }
+.week td.hl, .week td:nth-child(2), .week td.num { font-family: var(--figures); font-size: 1.05rem; }
+.week td.high { color: var(--ink); }
+.week td.low { color: var(--muted); }
+.week .day.today { background: color-mix(in srgb, var(--now) 5%, transparent); }
+.day-head strong { font-family: var(--figures); font-size: 1.2rem; }
+.lgl.obs { border-color: var(--ink); }
+.lgl.pred { border-color: var(--brand); }
+.lgl.floodl { border-color: var(--now); }
+.lgl.nowl { border-color: var(--now); border-top-style: solid; }
+.error { background: #fde4dc; color: #7a1f0b; border-radius: 14px; }
+.notice.offline { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+@media (prefers-color-scheme: dark) { .error { background: #3d1a10; color: #ffcbb8; } }
+.tour h2 { color: var(--ink); }

@@ -66,7 +66,7 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
     if (center && map.current) map.current.setView([center.lat, center.lng], Math.max(map.current.getZoom(), 10))
   }, [center?.lat, center?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Your own position: a blue dot, with a ring for how sure the fix is.
+  // Your own position: a dark dot, with a ring for how sure the fix is.
   useEffect(() => {
     const group = meLayer.current
     if (!group) return

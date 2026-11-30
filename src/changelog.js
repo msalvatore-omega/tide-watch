@@ -11,6 +11,19 @@
 
 export const CHANGELOG = [
   {
+    version: '3.2.0',
+    date: '2026-11-30',
+    title: 'The new look, everywhere',
+    changes: [
+      { kind: 'improved', text: 'The Info page now matches the rest of Tidely: clearer section titles, the marine warnings in the same amber as the warning bar, plain rows for large ranges, and figures in the same narrow face as the Now page.' },
+      { kind: 'improved', text: 'The daylight bar under Sun and moon is now a dark night with a pale band of daylight and an orange mark for now, and the History scale marks the height now in orange, the same as the graph.' },
+      { kind: 'improved', text: 'The Week table, the station search, the tour and What\'s new use the new look too.' },
+      { kind: 'improved', text: 'The picture made by the share button is redrawn in the new look: the height of tide in large figures over a band of water, with the next high and low water beneath.' },
+      { kind: 'improved', text: 'Tidely has a new icon for your home screen and browser tab: two waves on navy. If you have added Tidely to your home screen, the new icon may take a little while to appear.' },
+      { kind: 'fixed', text: 'The help for the Week page, the History scale and the daylight bar now describes the colours as they are drawn.' },
+    ],
+  },
+  {
     version: '3.1.0',
     date: '2026-11-30',
     title: 'The map in the new look',
