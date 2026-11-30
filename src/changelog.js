@@ -11,6 +11,16 @@
 
 export const CHANGELOG = [
   {
+    version: '3.1.0',
+    date: '2026-11-30',
+    title: 'The map in the new look',
+    changes: [
+      { kind: 'improved', text: 'The Map page now matches the rest of Tidely: the street map is quietened to fog grey (a dark night chart in dark mode) so the tide gauges stand out, and the readings, pop-ups and buttons use the same figures and colours as the Now page.' },
+      { kind: 'improved', text: 'Gauges are now coloured from light to dark orange when the water is higher than predicted, grey when close to it, and light to dark blue when lower. Each step is lighter or darker as well as a different colour, so the key can be read without colour vision, and red is kept for coastal flooding.' },
+      { kind: 'improved', text: 'Your own position on the map is now a dark dot, so it can no longer be mistaken for a gauge reading below prediction.' },
+    ],
+  },
+  {
     version: '3.0.0',
     date: '2026-11-30',
     title: 'A new look: the chart room',

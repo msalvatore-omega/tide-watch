@@ -40,7 +40,7 @@ export const EXPLAIN = {
     title: 'The map',
     how: [
       'Filled dots are tide gauges. Each is labelled with the height of tide it is reading now and an arrow: up for rising, down for falling, a diamond for steady. Readings refresh every 6 minutes.',
-      'The colour of a dot shows how the water stands against the prediction: green is close to it, amber to dark red is higher than predicted (wind or storm surge pushing water in), blue is lower. The key under the map gives the steps.',
+      'The colour of a dot shows how the water stands against the prediction: grey is close to it, light to dark orange is higher than predicted (wind or storm surge pushing water in), light to dark blue is lower. A white dot has no reading yet. The key under the map gives the steps.',
       'Tap any station for its reading, the next high and low water, and the wind and temperatures where the gauge measures them. From there you can make it your station or star it as a favorite.',
       'Where gauges crowd together some labels are left off so they do not overlap: zoom in, or tap the gauge. The dark ring marks your current station, and the round button shows where you are.',
     ],

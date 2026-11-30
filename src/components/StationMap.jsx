@@ -10,16 +10,21 @@ import { diffText } from '../surge.js'
 import { useMedia, DESKTOP } from '../useMedia.js'
 
 const MAX_LEVELS = 30 // gauges read at once: the nearest to the middle of the map
-// A gauge is coloured by how far its reading stands above or below the prediction (feet).
+// A gauge is coloured by how far its reading stands above or below the prediction (feet):
+// oranges above, slate near it, blues below. Each step also differs in lightness, so the
+// scale reads without colour vision; every dot has a dark rim so pale ones still show.
 const SURGE = [
-  { from: 2, colour: '#8e1b1b', key: (f) => `${f(2)}+ above` },
-  { from: 1, colour: '#d9480f', key: (f) => `${f(1)}+ above` },
-  { from: 0.5, colour: '#e0a000', key: (f) => `${f(0.5)}+ above` },
-  { from: -0.5, colour: '#2f8f5b', key: () => 'near prediction' },
-  { from: -1, colour: '#4c9be8', key: (f) => `${f(0.5)}+ below` },
-  { from: -Infinity, colour: '#1d4fa3', key: (f) => `${f(1)}+ below` },
+  { from: 2, colour: '#7a2a05', key: (f) => `${f(2)}+ above` },
+  { from: 1, colour: '#c4490d', key: (f) => `${f(1)}+ above` },
+  { from: 0.5, colour: '#f2a36e', key: (f) => `${f(0.5)}+ above` },
+  { from: -0.5, colour: '#93a3ad', key: () => 'near prediction' },
+  { from: -1, colour: '#8fd0e6', key: (f) => `${f(0.5)}+ below` },
+  { from: -Infinity, colour: '#1f6f8b', key: (f) => `${f(1)}+ below` },
 ]
-const NO_READING = '#5b6b7b'
+const NO_READING = '#ffffff'
+// Rims and the ring round your station: navy, or pale on the dark (night) map. The dots
+// are drawn on a canvas, so this is chosen here rather than in the stylesheet.
+const ink = () => (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? '#e6eef2' : '#0f2231')
 const surgeColour = (diff) => (diff == null ? NO_READING : SURGE.find((b) => diff >= b.from).colour)
 const ARROW = { rising: '▲', falling: '▼', steady: '◆' }
 const TREND = { rising: 'rising', falling: 'falling', steady: 'steady' }
@@ -67,8 +72,8 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
     if (!group) return
     group.clearLayers()
     if (!me) return
-    if (me.accuracy > 30) L.circle([me.lat, me.lng], { radius: me.accuracy, color: '#2b7de9', weight: 1, fillColor: '#2b7de9', fillOpacity: 0.12, interactive: false }).addTo(group)
-    L.circleMarker([me.lat, me.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#2b7de9', fillOpacity: 1 }).bindPopup('You are here').addTo(group)
+    if (me.accuracy > 30) L.circle([me.lat, me.lng], { radius: me.accuracy, color: ink(), weight: 1, fillColor: ink(), fillOpacity: 0.08, interactive: false }).addTo(group)
+    L.circleMarker([me.lat, me.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#0f2231', fillOpacity: 1 }).bindPopup('You are here').addTo(group)
   }, [me])
 
   // Searching by name: frame the matching stations.
@@ -91,10 +96,10 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
       if (s.lat == null || s.lng == null) continue
       const live = liveIds?.has(s.id)
       if (liveOnly && !live) continue
-      if (s.id === currentId) L.circleMarker([s.lat, s.lng], { radius: 14, color: '#12263a', weight: 3, fill: false, interactive: false }).addTo(group)
+      if (s.id === currentId) L.circleMarker([s.lat, s.lng], { radius: 14, color: ink(), weight: 3, fill: false, interactive: false }).addTo(group)
       const marker = L.circleMarker([s.lat, s.lng], live
-        ? { radius: 8, color: '#fff', weight: 2, fillColor: surgeColour(levelsRef.current.get(s.id)?.diff), fillOpacity: 1 }
-        : { radius: 6, color: '#1d6fb3', weight: 2, fillColor: '#fff', fillOpacity: 0.9 })
+        ? { radius: 8, color: ink(), weight: 1.5, fillColor: surgeColour(levelsRef.current.get(s.id)?.diff), fillOpacity: 1 }
+        : { radius: 6, color: '#1f6f8b', weight: 2, fillColor: '#fff', fillOpacity: 0.9 })
       if (live) gaugeMarkers.current.set(s.id, marker)
       // Built once each time the pop-up opens. (Leaflet asks for the content again whenever
       // the pop-up is re-measured, which happens as each detail line arrives.)
