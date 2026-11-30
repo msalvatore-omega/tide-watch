@@ -90,7 +90,7 @@ export default function HistoryFacts({ history, flood, now, offsetMs, open = fal
         )}
         {records && <li><Icon name="record" /> Highest observed {ft(records.high.height)} on {date(records.high)} · lowest {ft(records.low.height)} on {date(records.low)}.</li>}
       </ul>
-      <p className="hint small-print">NOAA verified observations on today's chart datum. <Explain id="history" /></p>
+      <div className="hint small-print">NOAA verified observations on today's chart datum. <Explain id="history" /></div>
     </details>
   )
 }
