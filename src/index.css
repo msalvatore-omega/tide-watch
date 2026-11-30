@@ -1191,3 +1191,272 @@ h1 .home {
 @media (hover: hover) { h1 .home:hover { background: color-mix(in srgb, var(--brand) 10%, transparent); } }
 h1 .home:active { background: color-mix(in srgb, var(--brand) 18%, transparent); }
 h1 .home:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ======================================================================
+   Chart Room (v3): fog-grey paper, navy ink, one signal orange for "now",
+   condensed instrument figures. This layer sits last and restyles the app.
+   ====================================================================== */
+:root {
+  --bg: #edf1f2;
+  --panel: #ffffff;
+  --ink: #0f2231;
+  --muted: #51636f;
+  --border: #d6dee2;
+  --hair: #e3e9ec;
+  --brand: #1f6f8b;          /* sea: predictions, links, selected */
+  --on-brand: #ffffff;
+  --shallow: #d7e9ef;        /* water under the curve, selected tab */
+  --high: #1f6f8b;
+  --low: #7a8c97;
+  --low-text: #51636f;
+  --now: #c4490d;            /* signal orange: now, and only now */
+  --signal-bg: #fbe6da;
+  --signal-ink: #9a3608;
+  --warn-bg: #fdf0d5;
+  --warn-line: #e9b949;
+  --warn-ink: #6b4200;
+  --chip: #edf1f2;
+  --seg: #dce4e7;
+  --night: rgba(15, 34, 49, 0.06);
+  --shadow: none;
+  --figures: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #08141d;
+    --panel: #0f202c;
+    --ink: #e6eef2;
+    --muted: #93a8b5;
+    --border: #1f3442;
+    --hair: #1a2d3a;
+    --brand: #5bb8d4;
+    --on-brand: #06141f;
+    --shallow: #12384a;
+    --high: #5bb8d4;
+    --low: #93a8b5;
+    --low-text: #93a8b5;
+    --now: #ff8f4d;
+    --signal-bg: #3d2213;
+    --signal-ink: #ffb98a;
+    --warn-bg: #3a2a0c;
+    --warn-line: #7a5a1a;
+    --warn-ink: #f7d58a;
+    --chip: #172c3a;
+    --seg: #172c3a;
+    --night: rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* Figures: heights, times, wind, all in the instrument face */
+h1 .home, .hero-height, .next-time, .cond-tile b, .wc-range, .wc-top strong, .strip-day span,
+.strip-range b, .week-cards h2, .sunmoon-sun, .station-name {
+  font-family: var(--figures);
+  font-variant-numeric: tabular-nums;
+}
+h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spacing: 0.01em; }
+.station { box-shadow: none; border-radius: 12px; }
+.station-name { font-size: 1.3rem; font-weight: 700; }
+.star, .chip, .whatsnew-btn { box-shadow: none; }
+.star.on { color: #b5770f; }
+
+/* --- Tabs: a bottom bar on phones and tablets, a segmented row on desktops --- */
+.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tab-icon { display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 1079px) {
+  main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0;
+    grid-template-columns: repeat(4, 1fr); gap: 0; padding: 6px 8px max(10px, env(safe-area-inset-bottom));
+    border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; background: var(--panel);
+  }
+  .tabs button {
+    flex-direction: column; gap: 3px; min-height: 58px; padding: 0; border-radius: 12px;
+    background: none; color: var(--muted); font-size: 0.75rem; font-weight: 600;
+  }
+  .tabs button.on { background: none; color: var(--brand); }
+  .tab-icon { width: 58px; height: 30px; border-radius: 15px; }
+  .tabs button.on .tab-icon { background: var(--shallow); }
+  .tabs button:focus-visible { border-radius: 12px; }
+}
+@media (max-width: 420px) { .tabs button { font-size: 0.75rem; } }
+@media (min-width: 1080px) {
+  .tabs { background: var(--seg); border: 0; box-shadow: none; border-radius: 12px; }
+  .tabs button { border-radius: 9px; color: var(--muted); }
+  .tabs button.on { background: var(--panel); color: var(--ink); }
+}
+
+/* --- Warnings: one banner, first thing on the page --- */
+.warn-wrap { margin: 0 0 12px; }
+.warn-banner {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px;
+  border: 1px solid var(--warn-line); border-radius: 14px; background: var(--warn-bg); color: var(--warn-ink);
+  text-align: left; font-size: 0.95rem; line-height: 1.3;
+}
+.warn-banner.flood { background: #fde4dc; border-color: #e0806a; color: #7a1f0b; }
+.warn-text { flex: 1; min-width: 0; }
+.warn-more { font-size: 1.4rem; line-height: 1; transition: transform 0.15s; }
+.warn-banner[aria-expanded="true"] .warn-more { transform: rotate(90deg); }
+.warn-detail { margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border); font-size: 0.9rem; line-height: 1.45; }
+.warn-detail p { margin: 0; }
+.warn-detail p + p { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hair); }
+@media (prefers-color-scheme: dark) { .warn-banner.flood { background: #3d1a10; border-color: #7a3a22; color: #ffcbb8; } }
+
+/* --- Hero: the height, then the curve --- */
+.hero { margin-top: 0; padding: 18px 16px 14px; border-radius: 20px; box-shadow: none; }
+.hero-top { display: block; position: relative; padding-right: 34px; }
+.hero-top > .explain-btn { position: absolute; top: -2px; right: 0; }
+.hero-label { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.hero-main { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-right: -34px; }
+.hero-height { font-size: 5.4rem; font-weight: 700; line-height: 0.82; letter-spacing: -0.01em; white-space: nowrap; }
+.hero-unit { font-size: 0.4em; font-weight: 600; color: var(--muted); }
+.hero-chips { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-bottom: 2px; }
+.chip-state, .chip-alert {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 999px;
+  border: 0; background: var(--chip); color: var(--ink); font-size: 0.88rem; font-weight: 600; white-space: nowrap;
+}
+.chip-alert { cursor: pointer; min-height: 34px; }
+.chip-alert.surge { background: var(--signal-bg); color: var(--signal-ink); }
+.chip-alert.range { background: var(--warn-bg); color: var(--warn-ink); }
+.chip-alert[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px currentColor; }
+.hero-sub { margin: 8px 0 0; font-size: 0.88rem; color: var(--muted); }
+.hero > .badge-detail { margin: 10px 0 0; }
+.badge-detail.surge { background: var(--signal-bg); color: var(--signal-ink); }
+.badge-detail.range { background: var(--warn-bg); color: var(--warn-ink); }
+@media (max-width: 480px) {
+  .hero-top { display: block; }
+  .hero-height { font-size: 5rem; }
+}
+@media (max-width: 350px) { .hero-height { font-size: 4.2rem; } }
+
+/* --- The tide graph --- */
+.hero .chart { margin: 10px -16px 0; width: calc(100% + 32px); }
+.chart .tick { font-size: 11px; fill: var(--muted); }
+.chart .tick.day { font-weight: 700; fill: var(--ink); }
+.chart .evt { font-family: var(--figures); font-size: 15px; font-weight: 600; fill: var(--ink); }
+.chart .evt.sub { font-family: inherit; font-size: 10.5px; font-weight: 400; fill: var(--muted); }
+.chart .evt.now { font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; fill: var(--now); }
+.chart .night-band { fill: var(--night); opacity: 1; }
+.chart .area-forecast { fill: var(--shallow); }
+.chart .line-forecast { stroke: var(--brand); }
+.chart .line-observed { stroke: var(--ink); }
+.chart .dot-high { fill: var(--ink); stroke: var(--panel); }
+.chart .dot-low { fill: var(--panel); stroke: var(--ink); }
+.chart .now-line { stroke: var(--now); }
+.chart .now-dot { fill: var(--now); stroke: var(--panel); }
+.chart .dot-now-forecast { stroke: var(--brand); fill: var(--panel); }
+.flood-tag {
+  position: absolute; top: 26px; right: 10px; padding: 2px 8px; border-radius: 6px; pointer-events: none;
+  background: var(--panel); border: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--muted);
+}
+.chart-now { box-shadow: none; }
+
+/* --- Next high and low water: where we are in this flood or ebb --- */
+.hero-next { display: block; margin-top: 14px; }
+.cycle-label { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.cycle-bar { position: relative; height: 8px; border-radius: 4px; background: var(--shallow); }
+.cycle-fill { height: 8px; border-radius: 4px; background: var(--brand); }
+.cycle-now { position: absolute; top: -5px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--now); border: 3px solid var(--panel); box-sizing: border-box; }
+.cycle-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.next-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.next-list .next {
+  display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 10px 0; margin: 0;
+  border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none;
+}
+.next-mark { width: 16px; height: 16px; flex: none; fill: var(--ink); stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+.next.low .next-mark { fill: none; }
+.next-list .next-name { flex: 1; font-size: 0.95rem; font-weight: 500; color: var(--ink); }
+.next-list .next-time { font-size: 2.1rem; font-weight: 700; line-height: 1; }
+.next-list .next-sub { width: 5.6em; text-align: right; font-size: 0.8rem; line-height: 1.3; color: var(--muted); }
+
+/* --- Conditions: four tiles --- */
+.conditions {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--hair);
+}
+.conditions .cond-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--bg); position: static; }
+.conditions span.cond-tile:first-child { padding-left: 12px; }
+.conditions .cond-tile small { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.conditions .cond-tile b { font-size: 1.75rem; font-weight: 700; line-height: 1; }
+.conditions .cond-tile i { font-style: normal; font-size: 0.8rem; color: var(--muted); }
+.conditions .wx-arrow { position: static; width: 13px; height: 13px; stroke: currentColor; fill: currentColor; stroke-width: 2.5; }
+.conditions em { grid-column: 1 / -1; font-style: normal; font-size: 0.75rem; color: var(--muted); }
+
+/* --- Sun and moon --- */
+.sunmoon { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--bg); }
+.sunmoon .moon-disc { flex: none; }
+.sunmoon-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sunmoon-text strong { font-size: 0.95rem; }
+.sunmoon-text small { font-size: 0.8rem; color: var(--muted); }
+.sunmoon-sun { display: flex; flex-direction: column; align-items: flex-end; font-size: 1.1rem; font-weight: 600; line-height: 1.2; }
+.sunmoon-sun span { display: inline-flex; align-items: center; gap: 4px; }
+.sunmoon-sun span + span { color: var(--muted); }
+
+/* --- Week strips: lighter nights, open low-water marks, the day's range --- */
+.strip-night { fill: var(--ink); opacity: 0.06; }
+.strip-area { fill: var(--shallow); opacity: 1; }
+.strip-line { stroke: var(--brand); }
+.strip-now { stroke: var(--now); stroke-dasharray: none; }
+.strip-time { font-family: var(--figures); font-size: 12.5px; font-weight: 600; }
+.strip-evt circle { stroke-width: 2; }
+.strip-evt .dot-high { fill: var(--ink); stroke: var(--panel); }
+.strip-evt .dot-low { fill: var(--panel); stroke: var(--ink); }
+.strip-evt .strip-big { stroke: var(--now); }
+.strip-row.today { background: color-mix(in srgb, var(--now) 5%, transparent); }
+.strip-row.today .strip-day strong { color: var(--now); }
+.strip-range { flex: none; width: 34px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 10px; }
+.strip-range.head { padding-top: 0; font-size: 0.68rem; color: var(--muted); }
+.strip-range b { font-size: 1.05rem; line-height: 1; }
+.strip-range i { display: block; width: 5px; border-radius: 3px; background: var(--ink); }
+.strip-range.big b { color: var(--signal-ink); }
+.strip-range.big i { background: var(--now); }
+.dot-high-bg { background: var(--ink); }
+.dot-low-bg { background: var(--panel); box-shadow: inset 0 0 0 2px var(--ink); }
+.big-ring { border-color: var(--now); }
+.night-bg { background: var(--ink); opacity: 0.12; }
+.week, .folds, .panel { box-shadow: none; }
+
+/* --- Desktop: seven days under the graph --- */
+.week-cards { margin-top: 16px; padding: 18px 22px; border-radius: 20px; background: var(--panel); }
+.week-cards-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.week-cards h2 { margin: 0; font-size: 1.6rem; font-weight: 700; color: var(--ink); }
+.week-cards-head small { color: var(--muted); }
+.week-cards-head .link { margin-left: auto; min-height: 36px; text-decoration: none; font-weight: 600; }
+.week-cards ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.week-cards li { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--hair); border-radius: 14px; }
+.week-cards li.today { border-color: var(--brand); }
+.week-cards li.big { border-color: var(--now); }
+.wc-top { display: flex; justify-content: space-between; align-items: baseline; }
+.wc-top strong { font-size: 1.15rem; }
+.week-cards li.today .wc-top strong { color: var(--now); }
+.wc-range { font-size: 1.25rem; font-weight: 700; }
+.week-cards li.big .wc-range { color: var(--signal-ink); }
+.week-cards svg { display: block; width: 100%; height: 40px; }
+.wc-area { fill: var(--shallow); }
+.wc-line { fill: none; stroke: var(--brand); stroke-width: 1.6; }
+.wc-times { display: flex; flex-direction: column; font-size: 0.78rem; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wc-flag { align-self: flex-start; padding: 1px 8px; border-radius: 999px; background: var(--signal-bg); color: var(--signal-ink); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+
+@media (min-width: 1080px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas: "top top" "detail detail" "chart next" "chart cond" "chart sun" "chart note";
+    grid-template-rows: auto auto auto auto auto 1fr;
+    padding: 24px 26px 20px;
+  }
+  .hero > .badge-detail { grid-area: detail; }
+  .hero > .sunmoon { grid-area: sun; align-self: start; }
+  .hero > .chart { margin: 10px 0 0; width: 100%; }
+  .hero > .hero-next { margin-top: 10px; }
+  .hero > .conditions { margin-top: 12px; padding-top: 12px; gap: 8px; }
+  .hero-height { font-size: 6.8rem; }
+  .hero-main { justify-content: flex-start; gap: 10px 22px; }
+  .hero-chips { align-items: flex-start; }
+  .next-list .next-time { font-size: 2.4rem; }
+  .conditions .cond-tile b { font-size: 1.9rem; }
+}
+
+@media print {
+  .tabs, .warn-wrap, .week-cards { display: none !important; }
+  main { padding-bottom: 0; }
+}

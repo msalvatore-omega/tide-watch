@@ -11,6 +11,25 @@
 
 export const CHANGELOG = [
   {
+    version: '3.0.0',
+    date: '2026-11-30',
+    title: 'A new look: the chart room',
+    changes: [
+      { kind: 'improved', text: 'Tidely has a new look, made to read like an instrument: sea-fog paper, navy ink, and narrow figures for heights and times so they line up and can be read at arm\'s length. Dark mode follows the same look.' },
+      { kind: 'improved', text: 'Gale warnings, small craft advisories and coastal flood warnings now sit in one bar at the very top of the Now page instead of under the graph, so they are the first thing you see. Tap the bar for the details.' },
+      { kind: 'improved', text: 'How far the gauge is running above or below the prediction now sits beside the height of tide, where it is easy to see.' },
+      { kind: 'improved', text: 'The tide graph has a single orange line for now, a solid dark line for the water measured at the gauge, and a dashed line over shaded water for the prediction. High water is a filled dot and low water an open one, so they can be told apart without colour.' },
+      { kind: 'improved', text: 'The graph is scaled to the tide itself, so the curve is larger. Flood stage is drawn in once the water comes near it; until then a tag at the top of the graph says where it is.' },
+      { kind: 'improved', text: 'The level gauge beside the graph and the row of sunrise and sunset times beneath it are gone: the figures on the curve and the shaded nights already say the same, and the graph is less crowded.' },
+      { kind: 'new', text: 'A bar under the graph shows how far through this flood or ebb the tide has run, above the next high and low water.' },
+      { kind: 'improved', text: 'Wind, barometer, sea and air are now four tiles, and the wind is given as a Beaufort force too. The moon, sunrise and sunset share one row beneath them.' },
+      { kind: 'improved', text: 'On a phone the Now, Week, Map and Info tabs are along the bottom of the screen, in easy reach of your thumb.' },
+      { kind: 'improved', text: 'On the Week page the nights are shaded more lightly, and on a phone each day shows its range on the right, with a large range in orange.' },
+      { kind: 'new', text: 'On a computer or other wide screen the Now page shows the next seven days under the graph, each with its curve, range and times of high and low water. Tap Open the week for the full Week page.' },
+      { kind: 'fixed', text: 'Marine forecast periods on the Info page read normally ("This afternoon") instead of in capitals on every word.' },
+    ],
+  },
+  {
     version: '2.14.1',
     date: '2026-11-30',
     title: 'Tap the logo to go home',

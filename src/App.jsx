@@ -14,6 +14,7 @@ import StationPicker from './components/StationPicker.jsx'
 import Instruments, { freshWeather, MoonDisc } from './components/Instruments.jsx'
 import WhatsNew from './components/WhatsNew.jsx'
 import WeekTable from './components/WeekTable.jsx'
+import WeekCards from './components/WeekCards.jsx'
 import Glance from './components/Glance.jsx'
 import AlertsPanel, { useSwingAlerts } from './components/AlertsPanel.jsx'
 import { Explain, Glossary } from './components/Explain.jsx'
@@ -26,11 +27,16 @@ const DEFAULT_STATION = '8574680' // Baltimore (Fort McHenry), MD
 const STORAGE_KEY = 'tidewatch.station'
 const MAX_READING_AGE_MS = 60 * 60e3 // older gauge readings aren't shown as "now"
 const TABS = [
-  { id: 'now', label: 'Now' },
-  { id: 'week', label: 'Week' },
-  { id: 'map', label: 'Map' },
-  { id: 'info', label: 'Info' },
+  { id: 'now', label: 'Now', icon: 'wave' },
+  { id: 'week', label: 'Week', icon: 'calendar' },
+  { id: 'map', label: 'Map', icon: 'map' },
+  { id: 'info', label: 'Info', icon: 'book' },
 ]
+// Wind speed in knots → Beaufort force (the lower bound of each force).
+const BEAUFORT_KT = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64]
+const beaufort = (kt) => BEAUFORT_KT.filter((b) => kt >= b).length
+// NWS period names arrive in title case ("Rest Of Today"); show them as a sentence.
+const sentence = (s) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : s)
 
 const read = (key) => { try { return localStorage.getItem(key) } catch { return null } }
 const write = (key, v) => { try { localStorage.setItem(key, v) } catch { /* ignore */ } }
@@ -272,7 +278,20 @@ function Tidely() {
   const moonNextText = moonNext ? `${moonNext.type === 'rise' ? 'moonrise' : 'moonset'} ${formatAtStation(moonNext.time, tide.offsetMs)}` : ''
   const isStand = live?.trend === 'steady'
   const heroState = isStand ? { glyph: '◆', text: 'Stand', cls: 'stand' } : view?.rising ? { glyph: '▲', text: 'Flood tide', cls: 'flood' } : { glyph: '▼', text: 'Ebb tide', cls: 'ebb' }
-  const shownBadge = badges.find((b) => b.id === (badgeOpen === undefined ? 'flood' : badgeOpen)) ?? null
+  // Safety warnings (coastal flooding, NWS marine warnings) go in one banner at the top;
+  // a flood warning opens by itself. The surge and a large range ride on the height as chips.
+  const warnings = badges.filter((b) => b.id === 'flood' || b.id.startsWith('wx-'))
+  const warnOpen = badgeOpen === 'warnings' || (badgeOpen === undefined && warnings.some((b) => b.id === 'flood'))
+  const chipBadges = badges.filter((b) => b.id === 'surge' || b.id === 'range')
+  const shownChip = chipBadges.find((b) => b.id === badgeOpen) ?? null
+  // Where we are between the last high or low water and the next.
+  const cycle = (() => {
+    const next = nexts[0]
+    if (!tide?.prev || !next) return null
+    const frac = Math.min(1, Math.max(0, (now - tide.prev.time) / (next.time - tide.prev.time)))
+    return { prev: tide.prev, next, pct: Math.round(frac * 100) }
+  })()
+  const [heightFigure, heightUnit] = view ? ft(view.height).split(' ') : []
 
   const gaugeNote = live ? null
     : gaugeDown ? 'Tide gauge not reporting: showing predictions'
@@ -374,7 +393,8 @@ function Tidely() {
       <div className="tabs no-print" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} id={`tab-${t.id}`} role="tab" aria-selected={tab === t.id} aria-controls="tab-panel" className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
-            {t.label}
+            <span className="tab-icon"><Icon name={t.icon} size="1.35em" /></span>
+            <span className="tab-label">{t.label}</span>
           </button>
         ))}
       </div>
@@ -403,56 +423,104 @@ function Tidely() {
       <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
       {tide && view && tab === 'now' && (
         <>
-          <section className="hero">
-            <div className="hero-top">
-              <div className="hero-height">{ft(view.height)}</div>
-              <div className="hero-state">
-                <strong className={heroState.cls}>{heroState.glyph} {heroState.text}</strong>
-                <span>
-                  {live
-                    ? <>● observed {formatAtStation(live.time, tide.offsetMs)}{Math.abs(live.diff ?? 0) >= 0.05 ? ` · ${hDiff(live.diff)} on prediction` : ''}</>
-                    : '○ predicted'}
+          {warnings.length > 0 && (
+            <section className="warn-wrap" aria-label="Warnings">
+              <button
+                type="button"
+                className={`warn-banner${warnings.some((w) => w.id === 'flood') ? ' flood' : ''}`}
+                aria-expanded={warnOpen}
+                onClick={() => setBadgeOpen(warnOpen ? null : 'warnings')}
+              >
+                <Icon name={warnings[0].icon} size="1.35em" />
+                <span className="warn-text">
+                  <strong>{warnings[0].label}</strong>
+                  {warnings.length > 1 && <span> · {warnings.slice(1).map((w) => w.label).join(' · ')}</span>}
                 </span>
-              </div>
-              <div className="hero-moon" role="img" aria-label={`Moon: ${moon.name}, ${Math.round(moon.illumination * 100)} percent lit, ${moonAhead.replace(/ d$/, ' days').replace('full', 'full moon').replace('new', 'new moon')}${moon.tides === 'spring' ? ', spring tides' : moon.tides === 'neap' ? ', neap tides' : ''}${moonNextText ? `. Next ${moonNextText}` : ''}.`}>
-                <MoonDisc moon={moon} size={48} south={south} />
-                <div className="hero-moon-text" aria-hidden="true">
-                  <strong className="hero-moon-name">{moon.name}</strong>
-                  <small>{moonAhead}</small>
-                  <small className="hero-moon-next">
-                    {[moon.tides && (moon.tides === 'spring' ? 'springs' : 'neaps'), moonNext && `${moonNext.type === 'rise' ? '↑' : '↓'} ${formatAtStation(moonNext.time, tide.offsetMs)}`].filter(Boolean).join(' · ')}
-                  </small>
+                <span className="warn-more" aria-hidden="true">›</span>
+              </button>
+              {warnOpen && (
+                <div className="warn-detail" role={warnings.some((w) => w.id === 'flood') ? 'alert' : 'status'}>
+                  {warnings.map((w) => <p key={w.id}>{w.detail}</p>)}
                 </div>
-              </div>
-              <Explain id="scene" />
-            </div>
-            <TideChart key={station.id} gauge coords={hasCoords ? { lat: station.lat, lng: station.lng } : null} events={events} now={now} predicted={sixData?.predicted} observed={hasGauge ? sixData.observed : null} flood={flood} />
-            <div className="hero-next">
-              {nexts.map((e) => (
-                <div key={e.type} className={e.type === 'H' ? 'next high' : 'next low'}>
-                  <span className="next-name">{e.type === 'H' ? '▲ High water' : '▼ Low water'}</span>
-                  <span className="next-time">{formatStationTime(e.local, { withDay: false })}</span>
-                  <span className="next-sub">{ft(e.height)} · {formatCountdown(e.time - now)}</span>
-                </div>
-              ))}
-            </div>
-            {wx && <Conditions wx={wx} source={weatherGauge?.name} />}
-            {gaugeNote && <p className="dial-note">{gaugeNote}</p>}
-          </section>
-
-          {badges.length > 0 && (
-            <section className="badge-wrap">
-              <div className="scene-badges">
-                {badges.map((b) => (
-                  <button key={b.id} type="button" className={`scene-pill ${b.kind ?? b.id}${shownBadge?.id === b.id ? ' on' : ''}`} aria-expanded={shownBadge?.id === b.id} onClick={() => setBadgeOpen(shownBadge?.id === b.id ? null : b.id)}>
-                    <Icon name={b.icon} /> {b.label}
-                  </button>
-                ))}
-              </div>
-              {shownBadge && <p className={`badge-detail ${shownBadge.kind ?? shownBadge.id}`} role={shownBadge.id === 'flood' ? 'alert' : 'status'}>{shownBadge.detail}</p>}
+              )}
             </section>
           )}
 
+          <section className="hero">
+            <div className="hero-top">
+              <p className="hero-label">Height of tide · {live ? `observed ${formatAtStation(live.time, tide.offsetMs)}` : 'predicted'}</p>
+              <div className="hero-main">
+                <div className="hero-height">{heightFigure}<span className="hero-unit"> {heightUnit}</span></div>
+                <div className="hero-chips">
+                  <span className={`chip-state ${heroState.cls}`}>{heroState.glyph} {heroState.text}</span>
+                  {live && Math.abs(live.diff ?? 0) >= 0.05 && !chipBadges.some((b) => b.id === 'surge') && (
+                    <span className="chip-state">{hDiff(live.diff)} on prediction</span>
+                  )}
+                  {chipBadges.map((b) => (
+                    <button key={b.id} type="button" className={`chip-alert ${b.id}`} aria-expanded={shownChip?.id === b.id} onClick={() => setBadgeOpen(shownChip?.id === b.id ? null : b.id)}>
+                      <Icon name={b.icon} /> {b.id === 'surge' ? `${b.label} on prediction` : b.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {live && <p className="hero-sub">Predicted {ft(live.predicted)}</p>}
+              <Explain id="scene" />
+            </div>
+            {shownChip && <p className={`badge-detail ${shownChip.id}`} role="status">{shownChip.detail}</p>}
+            <TideChart key={station.id} gauge coords={hasCoords ? { lat: station.lat, lng: station.lng } : null} events={events} now={now} predicted={sixData?.predicted} observed={hasGauge ? sixData.observed : null} flood={flood} />
+            <div className="hero-next">
+              {cycle && (
+                <div className="cycle">
+                  <p className="cycle-label">{cycle.next.type === 'H' ? 'This flood' : 'This ebb'} · {cycle.pct}% run</p>
+                  <div
+                    className="cycle-bar"
+                    role="img"
+                    aria-label={`${cycle.pct} percent of the way from ${cycle.prev.type === 'H' ? 'high' : 'low'} water at ${formatStationTime(cycle.prev.local, { withDay: false })} to ${cycle.next.type === 'H' ? 'high' : 'low'} water at ${formatStationTime(cycle.next.local, { withDay: false })}.`}
+                  >
+                    <div className="cycle-fill" style={{ width: `${cycle.pct}%` }} />
+                    <span className="cycle-now" style={{ left: `${cycle.pct}%` }} />
+                  </div>
+                  <div className="cycle-ends" aria-hidden="true">
+                    <span>{hwlw(cycle.prev)} {formatStationTime(cycle.prev.local, { withDay: false })}</span>
+                    <span>{hwlw(cycle.next)} {formatStationTime(cycle.next.local, { withDay: false })}</span>
+                  </div>
+                </div>
+              )}
+              <ul className="next-list">
+                {nexts.map((e) => (
+                  <li key={e.type} className={e.type === 'H' ? 'next high' : 'next low'}>
+                    <svg className="next-mark" viewBox="0 0 18 18" aria-hidden="true">
+                      {e.type === 'H' ? <path d="M9 3 L16 15 L2 15 Z" /> : <path d="M2 3 L16 3 L9 15 Z" />}
+                    </svg>
+                    <span className="next-name">{nextName(e)}</span>
+                    <span className="next-time">{formatStationTime(e.local, { withDay: false })}</span>
+                    <span className="next-sub">{ft(e.height)}<br />{formatCountdown(e.time - now)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {wx && <Conditions wx={wx} source={weatherGauge?.name} />}
+            <div
+              className="sunmoon"
+              role="img"
+              aria-label={`Moon: ${moon.name}, ${Math.round(moon.illumination * 100)} percent lit, ${moonAhead.replace(/ d$/, ' days').replace('full', 'full moon').replace('new', 'new moon')}${moon.tides === 'spring' ? ', spring tides' : moon.tides === 'neap' ? ', neap tides' : ''}${moonNextText ? `. Next ${moonNextText}` : ''}.${sun?.sunrise ? ` Sunrise ${formatAtStation(sun.sunrise, tide.offsetMs)}, sunset ${formatAtStation(sun.sunset, tide.offsetMs)}.` : ''}`}
+            >
+              <MoonDisc moon={moon} size={40} south={south} />
+              <div className="sunmoon-text" aria-hidden="true">
+                <strong>{moon.name}{moon.tides ? ` · ${moon.tides === 'spring' ? 'springs' : 'neaps'}` : ''}</strong>
+                <small>{cap(moonAhead)}{moonNextText ? ` · ${moonNextText}` : ''}</small>
+              </div>
+              {sun?.sunrise && sun?.sunset && (
+                <div className="sunmoon-sun" aria-hidden="true">
+                  <span><Icon name="sunrise" /> {formatAtStation(sun.sunrise, tide.offsetMs)}</span>
+                  <span><Icon name="sunset" /> {formatAtStation(sun.sunset, tide.offsetMs)}</span>
+                </div>
+              )}
+            </div>
+            {gaugeNote && <p className="dial-note">{gaugeNote}</p>}
+          </section>
+
+          {desktop && <WeekCards events={events} now={now} offsetMs={tide.offsetMs} alerts={swing.alerts} onOpen={() => setTab('week')} />}
         </>
       )}
 
@@ -461,7 +529,7 @@ function Tidely() {
       {tide && view && tab === 'info' && (
         <div className="folds">
           {marine?.forecast.length > 0 && (
-            <Fold open={desktop} icon="cloud" title="Marine forecast" hint={marine.forecast[0].name}>
+            <Fold open={desktop} icon="cloud" title="Marine forecast" hint={sentence(marine.forecast[0].name)}>
               <Marine marine={marine} now={now} offsetMs={tide.offsetMs} />
             </Fold>
           )}
@@ -547,31 +615,37 @@ function Fold({ icon, title, hint, children, open = false }) {
   )
 }
 
-/** Present conditions at the gauge, on one line. */
+/** Present conditions at the gauge: wind, barometer, sea and air, as tiles. */
 function Conditions({ wx, source }) {
   const p = wx.pressure
   const trend = p?.change3h == null ? '' : p.change3h > 1 ? '↗' : p.change3h < -1 ? '↘' : '→'
+  const trendWord = trend === '↗' ? 'rising' : trend === '↘' ? 'falling' : trend === '→' ? 'steady' : ''
+  const force = wx.wind ? beaufort(wx.wind.knots) : null
   const said = [
-    wx.wind && `Wind ${wx.wind.dir ?? ''} ${Math.round(wx.wind.knots)} knots`,
-    wx.airTemp && `air ${tempText(wx.airTemp.f)}`,
+    wx.wind && `Wind ${wx.wind.dir ?? ''} ${Math.round(wx.wind.knots)} knots, force ${force}`,
+    p && `barometer ${Math.round(p.mb)} millibars${trendWord ? `, ${trendWord}` : ''}`,
     wx.waterTemp && `sea ${tempText(wx.waterTemp.f)}`,
-    p && `barometer ${Math.round(p.mb)} millibars${trend === '↗' ? ', rising' : trend === '↘' ? ', falling' : ''}`,
+    wx.airTemp && `air ${tempText(wx.airTemp.f)}`,
   ].filter(Boolean).join(', ')
   return (
     <div className="conditions" role="img" aria-label={`${said}${source ? `. From ${source}` : ''}.`}>
       {wx.wind && (
-        <span>
-          {wx.wind.deg != null && (
-            <svg viewBox="-10 -10 20 20" className="wx-arrow" aria-hidden="true" style={{ transform: `rotate(${wx.wind.deg + 180}deg)` }}>
-              <line x1="0" y1="7" x2="0" y2="-3" /><polygon points="0,-9 -5,-1 5,-1" />
-            </svg>
-          )}
-          <b>{wx.wind.dir} {Math.round(wx.wind.knots)} kt</b><small>wind</small>
+        <span className="cond-tile">
+          <small>
+            {wx.wind.deg != null && (
+              <svg viewBox="-10 -10 20 20" className="wx-arrow" aria-hidden="true" style={{ transform: `rotate(${wx.wind.deg + 180}deg)` }}>
+                <line x1="0" y1="7" x2="0" y2="-3" /><polygon points="0,-9 -5,-1 5,-1" />
+              </svg>
+            )}
+            Wind
+          </small>
+          <b>{wx.wind.dir} {Math.round(wx.wind.knots)} kt</b>
+          <i>Force {force}</i>
         </span>
       )}
-      {wx.airTemp && <span><b>{tempText(wx.airTemp.f)}</b><small>air</small></span>}
-      {wx.waterTemp && <span><b>{tempText(wx.waterTemp.f)}</b><small>sea</small></span>}
-      {p && <span><b>{Math.round(p.mb)} {trend}</b><small>mb</small></span>}
+      {p && <span className="cond-tile"><small>Barometer</small><b>{Math.round(p.mb)} mb</b>{trendWord && <i>{trend} {trendWord}</i>}</span>}
+      {wx.waterTemp && <span className="cond-tile"><small>Sea</small><b>{tempText(wx.waterTemp.f)}</b><i>water</i></span>}
+      {wx.airTemp && <span className="cond-tile"><small>Air</small><b>{tempText(wx.airTemp.f)}</b><i>at the gauge</i></span>}
       {source && <em>{source}</em>}
     </div>
   )

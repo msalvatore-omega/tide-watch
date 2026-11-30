@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { heightAt, seriesAt, offsetAt, formatStationTime, formatAtStation, ft, hNum, isMetric } from '../tides.js'
+import { heightAt, seriesAt, offsetAt, formatStationTime, formatAtStation, ft } from '../tides.js'
 import { sunTimes } from '../astro.js'
-import Icon from './Icon.jsx'
 import { useMedia, ROOMY } from '../useMedia.js'
 
 const PAD = { top: 44, bottom: 50, left: 6, right: 14 }
-const GAUGE_W = 58
 const PAST_H = 9
 const SCREEN_H = 33 // hours across one phone-width; wider screens show more, up to 60
 const FUTURE_H = 7 * 24
@@ -20,13 +18,12 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
   const [ref, full] = useWidth()
   const scroller = useRef(null)
   const [away, setAway] = useState(false)
-  // With `gauge`, a level gauge stands still at the left on the same scale as the curve.
+  // `gauge`: the large graph on the Now page.
   const roomy = useMedia(ROOMY)
   const PLOT_H = gauge ? (roomy ? 330 : 230) : 190
-  // With the station's position, sunrise and sunset are marked in a strip along the foot.
-  const SUN_H = coords ? 40 : 0
-  const HEIGHT = PLOT_H + SUN_H
-  const view = Math.max(0, full - (gauge ? GAUGE_W : 0)) // visible width of the scrolling part
+  // With the station's position, night is shaded between sunset and sunrise.
+  const HEIGHT = PLOT_H
+  const view = Math.max(0, full) // visible width of the scrolling part
   const hoursShown = Math.min(60, Math.max(SCREEN_H, view / 20)) // about 20 px an hour at most
   const pxPerHour = (view - PAD.left - PAD.right) / hoursShown
   const width = Math.round(PAD.left + PAD.right + pxPerHour * (PAST_H + FUTURE_H))
@@ -50,8 +47,12 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
 
   const hs = [...samples, ...measured].map((s) => s[1])
   const lo = Math.min(...hs)
-  // Always show where minor flooding starts, so the gap to it is visible.
-  const hi = Math.max(...hs, flood?.minor != null ? flood.minor + 0.15 : -Infinity)
+  // Scale to the water itself. Flood stage joins the scale only once the water comes
+  // within reach of it; until then it is a tag at the edge, so the curve keeps its size.
+  const dataHi = Math.max(...hs)
+  const near = flood?.minor != null && flood.minor - dataHi <= Math.max(0.75, (dataHi - lo) * 0.5)
+  const hi = near ? Math.max(dataHi, flood.minor + 0.15) : dataHi + (dataHi - lo) * 0.08
+  const offScale = flood?.minor != null && !near ? flood.minor : null
   const floodLines = flood
     ? [['Minor', flood.minor], ['Moderate', flood.moderate], ['Major', flood.major]].filter(([, v]) => v != null && v <= hi)
     : []
@@ -96,31 +97,9 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
     .map((e) => `${e.type === 'H' ? 'high water' : 'low water'} ${formatStationTime(e.local)} ${ft(e.height)}`).join(', ')
   const top = PAD.top - 8
   const bottom = PLOT_H - PAD.bottom
-  const level = latest ? latest[1] : forecastNow
-  const ly = level != null ? Math.min(bottom, Math.max(top, y(level))) : bottom
 
   return (
     <div ref={ref} className="chart chart-wide">
-      {gauge && (() => {
-        const step = isMetric() ? (hi - lo > 3 / 0.3048 ? 1 / 0.3048 : 0.5 / 0.3048) : hi - lo > 9 ? 2 : hi - lo > 4.5 ? 1 : 0.5
-        const marks = []
-        for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) marks.push(v)
-        return (
-          <svg className="chart-gauge" width={GAUGE_W} height={HEIGHT} aria-hidden="true">
-            <rect x="8" y={top} width="18" height={bottom - top} rx="5" className="gauge-track" />
-            <rect x="8" y={ly} width="18" height={bottom - ly} rx="5" className="gauge-fill" />
-            {marks.map((v) => (
-              <g key={v}>
-                <line x1="26" x2="31" y1={y(v)} y2={y(v)} className="gauge-tick" />
-                <text x="34" y={y(v) + 4} className="tick">{hNum(v).replace(/\.0+$/, '')}</text>
-              </g>
-            ))}
-            {flood?.minor != null && flood.minor <= hi && <line x1="4" x2="30" y1={y(flood.minor)} y2={y(flood.minor)} className="flood-line" />}
-            {level != null && !away && <line x1="26" x2={GAUGE_W} y1={ly} y2={ly} className="gauge-lead" />}
-            <text x="8" y={bottom + 14} className="tick">{isMetric() ? 'm' : 'ft'}</text>
-          </svg>
-        )
-      })()}
       <div
         ref={scroller}
         className="chart-scroll"
@@ -130,12 +109,6 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
         onScroll={(e) => setAway(e.currentTarget.scrollLeft > view * 0.35)}
       >
       <svg width={width} height={HEIGHT} role="img" aria-label={`Height of tide, observed and predicted, from 9 hours ago to ${days} days ahead. Next: ${summary}.${sunSummary ? ` Then ${sunSummary}.` : ''}`}>
-        <defs>
-          <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#3aa0e6" stopOpacity="0.4" />
-            <stop offset="1" stopColor="#3aa0e6" stopOpacity="0.04" />
-          </linearGradient>
-        </defs>
         {nights.filter(([from, to]) => to > from).map(([from, to]) => (
           <rect key={from} x={x(from)} y={top} width={x(to) - x(from)} height={bottom - top} className="night-band" />
         ))}
@@ -147,23 +120,15 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
             </text>
           </g>
         ))}
-        {sunMarks.map((m) => (
-          <g key={m.time} className="sun-mark">
-            <line x1={x(m.time)} x2={x(m.time)} y1={bottom} y2={PLOT_H + 2} />
-            <Icon name={m.type} size={18} x={x(m.time) - 9} y={PLOT_H + 3} />
-            <text x={x(m.time)} y={PLOT_H + 34} textAnchor="middle" className="tick sun">{sunTime(m)}</text>
-          </g>
-        ))}
         {floodLines.length > 0 && (
           <rect x={0} y={top} width={width} height={Math.max(0, y(flood.minor) - top)} className="flood-zone" />
         )}
         {floodLines.map(([name, v]) => (
           <line key={name} x1={0} x2={width} y1={y(v)} y2={y(v)} className="flood-line" />
         ))}
-        {level != null && <line x1={0} x2={nowX} y1={ly} y2={ly} className="gauge-lead" />}
-        <path d={toArea(samples, line)} fill="url(#chartFill)" />
+        <path d={toArea(samples, line)} className="area-forecast" />
         <path d={line} fill="none" className="line-forecast" strokeWidth="2" strokeDasharray={measured.length ? '5 4' : undefined} />
-        {measured.length > 1 && <path d={toPath(measured)} fill="none" stroke="#e5484d" strokeWidth="2.5" />}
+        {measured.length > 1 && <path d={toPath(measured)} fill="none" className="line-observed" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
         {shown.map((e) => {
           const ex = x(e.time)
           const anchor = ex < 34 ? 'start' : ex > width - 50 ? 'end' : 'middle'
@@ -171,7 +136,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
           const above = e.type === 'H'
           return (
             <g key={e.time.getTime()}>
-              <circle cx={ex} cy={ey} r="4.5" className={above ? 'dot-high' : 'dot-low'} stroke="#fff" strokeWidth="1.5" />
+              <circle cx={ex} cy={ey} r="4.5" className={above ? 'dot-high' : 'dot-low'} strokeWidth="2" />
               <text x={ex} y={above ? ey - 18 : ey + 18} textAnchor={anchor} className="evt">
                 {formatStationTime(e.local, { withDay: false })}
               </text>
@@ -181,13 +146,16 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
             </g>
           )
         })}
-        <line x1={nowX} x2={nowX} y1={22} y2={PLOT_H - PAD.bottom} stroke="#ff4d4d" strokeWidth="2" strokeDasharray="4 3" />
+        <line x1={nowX} x2={nowX} y1={22} y2={PLOT_H - PAD.bottom} className="now-line" strokeWidth="2" />
         {forecastNow != null && <circle cx={nowX} cy={y(forecastNow)} r="4" className="dot-now-forecast" strokeWidth="2" />}
-        {latest && <circle cx={x(latest[0])} cy={y(latest[1])} r="6" fill="#ff4d4d" stroke="#fff" strokeWidth="2" />}
-        {!latest && forecastNow != null && <circle cx={nowX} cy={y(forecastNow)} r="6" fill="#ff4d4d" stroke="#fff" strokeWidth="2" />}
-        <text x={nowX - 4} y={14} textAnchor="end" className="evt now">Now</text>
+        {latest && <circle cx={x(latest[0])} cy={y(latest[1])} r="6" className="now-dot" strokeWidth="2.5" />}
+        {!latest && forecastNow != null && <circle cx={nowX} cy={y(forecastNow)} r="6" className="now-dot" strokeWidth="2.5" />}
+        <text x={nowX} y={14} textAnchor="middle" className="evt now">NOW</text>
       </svg>
       </div>
+      {offScale != null && (
+        <span className="flood-tag">Minor flood {ft(offScale)} ↑ off scale</span>
+      )}
       {floodLines.length > 0 && (
         <svg className="chart-over" width={view} height={HEIGHT} aria-hidden="true">
           {floodLines.map(([name, v]) => (

@@ -142,6 +142,7 @@ export default function WeekTable({ events, now, offsetMs, station, alerts, floo
           <div className="strip-day" />
           <div className="strip-axis">{hours.map((h, i) => <span key={i}>{h}</span>)}</div>
           {wide && <div className="strip-sum-head">The day</div>}
+          {!wide && <div className="strip-range head">range</div>}
         </div>
         {rows.map((r, i) => (
           <div key={r.day} className={`strip-row${r.day === today ? ' today' : ''}${r.list.some((e) => floodStage(e.height, flood)) ? ' flood' : ''}`}>
@@ -155,6 +156,17 @@ export default function WeekTable({ events, now, offsetMs, station, alerts, floo
               {width > 0 && <DayStrip {...r} events={events} width={width} lo={lo} hi={hi} now={now} isToday={r.day === today} bigEnds={bigEnds} flood={flood} STRIP_H={wide ? STRIP_H_WIDE : STRIP_H} />}
             </div>
             {wide && <DaySummary {...r} bigEnds={bigEnds} flood={flood} />}
+            {!wide && r.list.length > 1 && (() => {
+              const hs = r.list.map((e) => e.height)
+              const range = Math.max(...hs) - Math.min(...hs)
+              const big = r.list.some((e) => bigEnds.has(e.time.getTime()))
+              return (
+                <div className={big ? 'strip-range big' : 'strip-range'} aria-label={`range ${ft(range)}${big ? ', large' : ''}`}>
+                  <b>{hNum(range)}</b>
+                  <i style={{ height: `${Math.round((range / ((hi - lo) || 1)) * 44)}px` }} />
+                </div>
+              )
+            })()}
           </div>
         ))}
         <p className="legend-line" aria-hidden="true">

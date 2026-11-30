@@ -30,9 +30,9 @@ export const EXPLAIN = {
   scene: {
     title: 'The tide now',
     how: [
-      'The big figure is the height of tide now, and whether it is flooding or ebbing. The gauge on the left is filled to that height, on the same scale as the curve beside it.',
-      'The curve starts 9 hours ago and runs 7 days ahead: slide it sideways with your thumb to look into the coming week, and press Now to come back. Dashed blue is the prediction, red is what the gauge has measured, and the red dashed line is now. Dots mark high and low water; the orange line is flood stage. Along the foot, a sun icon with the exact time marks each sunrise and sunset, and the nights are shaded.',
-      'The moon at the top is drawn at tonight\'s phase, with the phase named beneath it and the days to the next full or new moon; near new and full moon the tides are springs, with larger ranges. Beneath are the next high and low water, and the wind, air and sea temperature and barometer at the gauge.',
+      'Any warning for these waters comes first, in the yellow bar at the top: tap it for the National Weather Service\'s words. The big figure is the height of tide now; beside it, whether the tide is flooding, ebbing or at stand, and how far the gauge is running above or below the prediction.',
+      'The curve starts 9 hours ago and runs 7 days ahead: slide it sideways with your thumb to look into the coming week, and press Now to come back. The dashed line over the shaded water is the prediction, the solid dark line is what the gauge has measured, and the orange line is now. Filled dots mark high water and open dots low water; nights are shaded. Flood stage is drawn in once the water comes near it; until then a tag at the top says where it is.',
+      'Beneath the curve, the bar shows how far through this flood or ebb the tide has run, then the next high and low water, the wind, barometer and sea and air temperature at the gauge, and the moon\'s phase with sunrise and sunset. Near new and full moon the tides are springs, with larger ranges.',
     ],
     terms: ['height of tide', 'high water', 'low water', 'flood', 'ebb', 'observed', 'predicted', 'flood stage', 'springs', 'neaps', 'chart datum', 'knot', 'barometer'],
   },
