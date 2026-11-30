@@ -1182,3 +1182,12 @@ h1 .icon { color: var(--brand); }
   .sum-flag.flood { color: #ffb08a; }
   .sum-flag.big { color: #f5c46b; }
 }
+
+/* ---------- The logo and name: a button back to the Now page ---------- */
+h1 .home {
+  display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; padding: 0 8px; margin-left: -8px;
+  border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer;
+}
+@media (hover: hover) { h1 .home:hover { background: color-mix(in srgb, var(--brand) 10%, transparent); } }
+h1 .home:active { background: color-mix(in srgb, var(--brand) 18%, transparent); }
+h1 .home:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

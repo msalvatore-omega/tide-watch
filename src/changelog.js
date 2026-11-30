@@ -11,6 +11,14 @@
 
 export const CHANGELOG = [
   {
+    version: '2.14.1',
+    date: '2026-11-30',
+    title: 'Tap the logo to go home',
+    changes: [
+      { kind: 'improved', text: 'Tapping the Tidely logo and name at the top of any page now takes you back to the Now page, closing the station search if it is open.' },
+    ],
+  },
+  {
     version: '2.14.0',
     date: '2026-11-30',
     title: 'A fuller week on a wide screen',

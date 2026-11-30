@@ -44,7 +44,11 @@ class ErrorBoundary extends Component {
     const home = () => { location.href = location.pathname }
     return (
       <main>
-        <h1><Icon name="wave" /> Tidely</h1>
+        <h1>
+          <button type="button" className="home" aria-label="Tidely: start over" onClick={home}>
+            <Icon name="wave" /> Tidely
+          </button>
+        </h1>
         <div className="error" role="alert">
           Something went wrong showing this page.
           <button className="link" onClick={home}>Start over</button>
@@ -286,7 +290,20 @@ function Tidely() {
   return (
     <main>
       <header>
-        <h1><Icon name="wave" /> Tidely</h1>
+        <h1>
+          <button
+            type="button"
+            className="home"
+            aria-label="Tidely: back to the Now page"
+            onClick={() => {
+              setPicking(false)
+              setTab('now')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          >
+            <Icon name="wave" /> Tidely
+          </button>
+        </h1>
         {!picking && (
           <div className="station-row">
             <button className="station" onClick={() => setPicking(true)} aria-label="Change station">
