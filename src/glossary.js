@@ -30,9 +30,9 @@ export const EXPLAIN = {
   scene: {
     title: 'The tide now',
     how: [
-      'Any warning for these waters comes first, in the yellow bar at the top: tap it for the National Weather Service\'s words. The big figure is the height of tide now; beside it, whether the tide is flooding, ebbing or at stand, and how far the gauge is running above or below the prediction.',
+      'Any warning for these waters comes first, in the yellow bar at the top: tap it for the National Weather Service\'s words. The big figure is the height of tide now, with tonight\'s moon at the right of the same line; beside the height, whether the tide is flooding, ebbing or at stand, and how far the gauge is running above or below the prediction.',
       'The curve starts 9 hours ago and runs 7 days ahead: slide it sideways with your thumb to look into the coming week, and press Now to come back. The dashed line over the shaded water is the prediction, the solid dark line is what the gauge has measured, and the orange line is now. Filled dots mark high water and open dots low water; nights are shaded. Heights above chart datum are marked down the left, with faint lines across, and stay in place as you slide the curve. Flood stage is drawn in once the water comes near it; until then a tag at the top says where it is.',
-      'Beneath the curve, the bar shows how far through this flood or ebb the tide has run, then the next high and low water, the wind, barometer and sea and air temperature at the gauge, and the moon\'s phase with sunrise and sunset. Near new and full moon the tides are springs, with larger ranges.',
+      'Beneath the curve, the bar shows how far through this flood or ebb the tide has run, then the next high and low water, the wind, barometer and sea and air temperature at the gauge, and sunrise, sunset and the next moonrise or moonset. Near new and full moon the tides are springs, with larger ranges.',
     ],
     terms: ['height of tide', 'high water', 'low water', 'flood', 'ebb', 'observed', 'predicted', 'flood stage', 'springs', 'neaps', 'chart datum', 'knot', 'barometer'],
   },

@@ -11,6 +11,15 @@
 
 export const CHANGELOG = [
   {
+    version: '3.4.0',
+    date: '2026-12-01',
+    title: 'The moon beside the height',
+    changes: [
+      { kind: 'improved', text: 'The moon\'s phase now sits on the same line as the height of tide, at the right, with springs or neaps and the days to the next full or new moon, so you can see at a glance why the tides are large or small.' },
+      { kind: 'improved', text: 'The row beneath the weather now gives sunrise, sunset and the next moonrise or moonset.' },
+    ],
+  },
+  {
     version: '3.3.0',
     date: '2026-12-01',
     title: 'Heights down the side of the graph',

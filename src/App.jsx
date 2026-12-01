@@ -462,6 +462,13 @@ function Tidely() {
                     </button>
                   ))}
                 </div>
+                <div className="hero-moonphase" role="img" aria-label={`Moon: ${moon.name}, ${Math.round(moon.illumination * 100)} percent lit, ${moonAhead.replace(/ d$/, ' days').replace('full', 'full moon').replace('new', 'new moon')}${moon.tides === 'spring' ? ', spring tides' : moon.tides === 'neap' ? ', neap tides' : ''}.`}>
+                  <MoonDisc moon={moon} size={44} south={south} />
+                  <div className="hero-moonphase-text" aria-hidden="true">
+                    <strong>{moon.name}</strong>
+                    <small>{[moon.tides && (moon.tides === 'spring' ? 'springs' : 'neaps'), moonAhead].filter(Boolean).join(' · ')}</small>
+                  </div>
+                </div>
               </div>
               {live && <p className="hero-sub">Predicted {ft(live.predicted)}</p>}
               <Explain id="scene" />
@@ -500,23 +507,25 @@ function Tidely() {
               </ul>
             </div>
             {wx && <Conditions wx={wx} source={weatherGauge?.name} />}
-            <div
-              className="sunmoon"
-              role="img"
-              aria-label={`Moon: ${moon.name}, ${Math.round(moon.illumination * 100)} percent lit, ${moonAhead.replace(/ d$/, ' days').replace('full', 'full moon').replace('new', 'new moon')}${moon.tides === 'spring' ? ', spring tides' : moon.tides === 'neap' ? ', neap tides' : ''}${moonNextText ? `. Next ${moonNextText}` : ''}.${sun?.sunrise ? ` Sunrise ${formatAtStation(sun.sunrise, tide.offsetMs)}, sunset ${formatAtStation(sun.sunset, tide.offsetMs)}.` : ''}`}
-            >
-              <MoonDisc moon={moon} size={40} south={south} />
-              <div className="sunmoon-text" aria-hidden="true">
-                <strong>{moon.name}{moon.tides ? ` · ${moon.tides === 'spring' ? 'springs' : 'neaps'}` : ''}</strong>
-                <small>{cap(moonAhead)}{moonNextText ? ` · ${moonNextText}` : ''}</small>
-              </div>
-              {sun?.sunrise && sun?.sunset && (
-                <div className="sunmoon-sun" aria-hidden="true">
-                  <span><Icon name="sunrise" /> {formatAtStation(sun.sunrise, tide.offsetMs)}</span>
-                  <span><Icon name="sunset" /> {formatAtStation(sun.sunset, tide.offsetMs)}</span>
+            {(sun?.sunrise || moonNextText) && (
+              <div
+                className="sunmoon"
+                role="img"
+                aria-label={`${sun?.sunrise ? `Sunrise ${formatAtStation(sun.sunrise, tide.offsetMs)}, sunset ${formatAtStation(sun.sunset, tide.offsetMs)}.` : ''}${moonNextText ? ` Next ${moonNextText}.` : ''}`.trim()}
+              >
+                <Icon name="sun" size="1.6em" />
+                <div className="sunmoon-text" aria-hidden="true">
+                  <strong>Sun and moon</strong>
+                  {moonNextText && <small>{cap(moonNextText)}</small>}
                 </div>
-              )}
-            </div>
+                {sun?.sunrise && sun?.sunset && (
+                  <div className="sunmoon-sun" aria-hidden="true">
+                    <span><Icon name="sunrise" /> {formatAtStation(sun.sunrise, tide.offsetMs)}</span>
+                    <span><Icon name="sunset" /> {formatAtStation(sun.sunset, tide.offsetMs)}</span>
+                  </div>
+                )}
+              </div>
+            )}
             {gaugeNote && <p className="dial-note">{gaugeNote}</p>}
           </section>
 
