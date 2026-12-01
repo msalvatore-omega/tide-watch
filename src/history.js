@@ -14,6 +14,10 @@ const MAX_GAP_DAYS = 120
  *   2. daily max/min for the weeks NOAA hasn't verified yet
  *   3. monthly records back to the 1900s, then that month's detail for the exact day
  * Returns { time, height, monthOnly? } or null if never (since records began).
+ * When months between the verified records and the raw-data search were not searched
+ * (verified records stop more than MAX_GAP_DAYS back), the result carries `unsearched`
+ * ({ from, to }): the water may have been there in that span, so a hit older than it, or
+ * none at all, is only known back to `unsearched.to`. With no hit, `time` is then null.
  */
 export async function lastBeyond(stationId, level, dir, { before, observed = [], offsetMs = 0 }) {
   const hit = (v) => (dir === 'high' ? v >= level : v <= level)
@@ -26,12 +30,14 @@ export async function lastBeyond(stationId, level, dir, { before, observed = [],
   const months = await fetchMonthlyExtremes(stationId)
   const lastVerified = months.at(-1)
   const gapStart = lastVerified ? new Date(Date.UTC(lastVerified.y, lastVerified.m, 1)) : new Date(before.getTime() - 60 * DAY)
+  let unsearched = null
   if (gapStart < before) {
     // Where the verified records stop long ago, look back through raw gauge data for
     // MAX_GAP_DAYS only: each month of it is a large download.
     // (from the 1st of a month, so the saved copy is reused from day to day)
     const cap = new Date(before.getTime() - MAX_GAP_DAYS * DAY)
     const from = new Date(Math.max(gapStart.getTime(), Date.UTC(cap.getUTCFullYear(), cap.getUTCMonth(), 1)))
+    if (from > gapStart) unsearched = { from: gapStart, to: from }
     const days = await fetchRecentDaily(stationId, from, offsetMs)
     for (let i = days.length - 1; i >= 0; i--) {
       const d = days[i]
@@ -47,9 +53,10 @@ export async function lastBeyond(stationId, level, dir, { before, observed = [],
     if (v == null || !hit(v)) continue
     const detail = await fetchMonthDetail(stationId, m.y, m.m).catch(() => [])
     const match = detail.filter((r) => hit(r.height)).at(-1)
-    return match ? { time: match.time, height: match.height } : { time: new Date(Date.UTC(m.y, m.m - 1, 15)), height: v, monthOnly: true }
+    const found = match ? { time: match.time, height: match.height } : { time: new Date(Date.UTC(m.y, m.m - 1, 15)), height: v, monthOnly: true }
+    return unsearched ? { ...found, unsearched } : found
   }
-  return null
+  return unsearched ? { time: null, height: null, unsearched } : null
 }
 
 /** All-time highest and lowest water, with dates. */

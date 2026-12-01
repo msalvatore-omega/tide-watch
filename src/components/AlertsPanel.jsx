@@ -76,7 +76,7 @@ export function SurgeBanner({ reading, surgeFeet, onShowLive }) {
   )
 }
 
-export default function AlertsPanel({ station, now, alerts, stats, threshold, settings, setSettings, perStation, reading, liveStatus }) {
+export default function AlertsPanel({ station, now, alerts, stats, threshold, settings, setSettings, perStation, reading, liveStatus, staleHours }) {
   const [notifyMsg, setNotifyMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [showAll, setShowAll] = useState(false)
@@ -203,6 +203,8 @@ export default function AlertsPanel({ station, now, alerts, stats, threshold, se
     : liveStatus === 'ok' && reading ? `Tide gauge now: ${diffText(reading.diff)} (${ft(reading.height)} observed).`
     : liveStatus === 'unavailable' ? 'This station has no tide gauge, so surge warnings can’t run here.'
     : liveStatus === 'loading' ? 'Reading the tide gauge…'
+    : liveStatus === 'stale' ? `Tide gauge not reporting (last observation ${staleHours} h ago); surge warnings resume when it does.`
+    : liveStatus === 'down' ? 'Tide gauge not reporting; surge warnings resume when it does.'
     : liveStatus === 'error' ? 'Tide gauge unreachable; retrying every 6 minutes.'
     : pushOn ? 'Checked every 5 minutes by the Tidely alerts server.'
     : 'Checked every 6 minutes while Tidely is open.'
@@ -231,8 +233,8 @@ export default function AlertsPanel({ station, now, alerts, stats, threshold, se
               </div>
               <div className="when">
                 <span>
-                  <span className={a.rising ? 'g-low' : 'g-high'} aria-label={hwlw(a.from)}>{a.rising ? '▼' : '▲'}</span> {formatStationTime(a.from.local)}{' → '}
-                  <span className={a.rising ? 'g-high' : 'g-low'} aria-label={hwlw(a.to)}>{a.rising ? '▲' : '▼'}</span> {formatStationTime(a.to.local, { withDay: false })}
+                  <span className={a.rising ? 'g-low' : 'g-high'} role="img" aria-label={a.from.type === 'H' ? 'high water' : 'low water'}>{a.rising ? '▼' : '▲'}</span> {formatStationTime(a.from.local)}{' → '}
+                  <span className={a.rising ? 'g-high' : 'g-low'} role="img" aria-label={a.to.type === 'H' ? 'high water' : 'low water'}>{a.rising ? '▲' : '▼'}</span> {formatStationTime(a.to.local, { withDay: false })}
                 </span>
                 <small>{a.inProgress ? 'Under way' : formatCountdown(a.from.time - now)}</small>
               </div>

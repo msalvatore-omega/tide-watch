@@ -1,6 +1,6 @@
 // Share the tide: a picture card plus a link where the device supports it, otherwise
 // the link and a line of text, otherwise the link is copied.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** Draw a simple card (no outside images, so it works offline), in the app's chart-room look. */
 async function drawCard({ title, big, state, lines, footer }) {
@@ -40,15 +40,25 @@ async function drawCard({ title, big, state, lines, footer }) {
 export default function Share({ card, text, url }) {
   const [note, setNote] = useState('')
   const flash = (m) => { setNote(m); setTimeout(() => setNote(''), 2500) }
+  // Draw the picture ahead of time, whenever its figures change. Browsers (Safari above
+  // all) allow the share sheet only straight after a tap, so nothing slow may run between
+  // the tap and the share; if the picture isn't ready yet, the link goes alone.
+  const picture = useRef(null)
+  const cardKey = JSON.stringify(card)
+  useEffect(() => {
+    if (!navigator.share) return
+    let current = true
+    picture.current = null
+    drawCard(JSON.parse(cardKey))
+      .then((blob) => { if (current && blob) picture.current = new File([blob], 'tide.png', { type: 'image/png' }) })
+      .catch(() => { /* share without the picture */ })
+    return () => { current = false }
+  }, [cardKey])
   const share = async () => {
     try {
       if (navigator.share) {
-        let files
-        try {
-          const blob = await drawCard(card)
-          const file = blob && new File([blob], 'tide.png', { type: 'image/png' })
-          if (file && navigator.canShare?.({ files: [file] })) files = [file]
-        } catch { /* share without the picture */ }
+        const file = picture.current
+        const files = file && navigator.canShare?.({ files: [file] }) ? [file] : undefined
         await navigator.share({ title: 'Tidely', text, url, ...(files ? { files } : {}) })
         return
       }

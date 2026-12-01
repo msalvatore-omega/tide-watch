@@ -59,7 +59,7 @@ export function localBriefing({ now, events, tide, live, forecastNow, alerts = [
 
   // 6. Wind worth mentioning (Force 4 and up).
   const w = weather?.wind
-  if (w && w.knots >= 13 && (!w.time || now - w.time < 3 * 3600e3) && out.length < 4) {
+  if (w && beaufort(w.knots).force >= 4 && (!w.time || now - w.time < 3 * 3600e3) && out.length < 4) {
     out.push(`Wind ${w.dir ?? ''} ${Math.round(w.knots)} kt (Force ${beaufort(w.knots).force})${w.gust != null ? `, gusting ${Math.round(w.gust)}` : ''}.`.replace('  ', ' '))
   }
   return out

@@ -48,6 +48,9 @@ describe('at-a-glance briefing (no AI)', () => {
     const strong = localBriefing(await ctx({ live: null, alerts: [], weather: { wind: { knots: 18, gust: 26, dir: 'NW', time: NOW } } }))
     expect(strong.at(-1)).toBe('Wind NW 18 kt (Force 5), gusting 26.')
     expect(localBriefing(await ctx({ live: null, alerts: [], weather: { wind: { knots: 8, dir: 'NW', time: NOW } } })).join(' ')).not.toMatch(/Wind NW/)
+    // Force 4 starts at 11 kt
+    expect(localBriefing(await ctx({ live: null, alerts: [], weather: { wind: { knots: 12, dir: 'NW', time: NOW } } })).join(' ')).toMatch(/Wind NW 12 kt \(Force 4\)/)
+    expect(localBriefing(await ctx({ live: null, alerts: [], weather: { wind: { knots: 10, dir: 'NW', time: NOW } } })).join(' ')).not.toMatch(/Wind NW/)
     expect(localBriefing(await ctx({ live: null, alerts: [], weather: { wind: { knots: 18, dir: 'NW', time: new Date(NOW - 5 * 3600e3) } } })).join(' ')).not.toMatch(/Wind NW/)
   })
 })

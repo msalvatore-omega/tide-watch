@@ -11,6 +11,23 @@
 
 export const CHANGELOG = [
   {
+    version: '3.4.1',
+    date: '2026-12-01',
+    title: 'Ten small fixes',
+    changes: [
+      { kind: 'fixed', text: 'Sharing from an iPhone or iPad could fail with "Couldn\'t share". The picture is now made ahead of time, so the share sheet opens straight away.' },
+      { kind: 'fixed', text: 'On a wide screen the Week page could give a day\'s daylight as "12h 60m" instead of "13h 00m".' },
+      { kind: 'fixed', text: 'When the tide gauge had stopped sending readings, Large ranges said it was unreachable. It now says the gauge is not reporting, and how long ago it last did, as the Now page does.' },
+      { kind: 'fixed', text: 'If Tidely could not fetch the next month of predictions in the background, a red error could appear above tides that were still good. It now keeps the tides on screen and tries again later.' },
+      { kind: 'fixed', text: 'Where NOAA\'s checked records are many months behind, History could say the water was the highest "since" a date years ago without having looked at the months in between. It now says "since at least" the earliest month it could check.' },
+      { kind: 'fixed', text: 'A weather warning issued with no end time read "until Invalid Date". It now says the warning is in force.' },
+      { kind: 'fixed', text: 'The moon could say "full tomorrow" when the full moon was two days off, or "today" when it was tomorrow. It now counts by the station\'s calendar.' },
+      { kind: 'fixed', text: 'The Summary under Quick answers now mentions a Force 4 wind of 11 or 12 knots, as it does for stronger winds.' },
+      { kind: 'fixed', text: 'Station names that contain an apostrophe now read properly, for example St. Mary\'s River instead of St. Mary\'S River.' },
+      { kind: 'improved', text: 'Screen readers now read out each day\'s range on the Week page and the 7-day cards, and say "high water" or "low water" for the arrows in Large ranges.' },
+    ],
+  },
+  {
     version: '3.4.0',
     date: '2026-12-01',
     title: 'The moon beside the height',

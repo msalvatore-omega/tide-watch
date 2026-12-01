@@ -106,3 +106,22 @@ describe('records and flood levels', () => {
     expect(floodStage(8.1, null)).toBeNull()
   })
 })
+
+describe('months the search could not cover', () => {
+  it('says "since at least" when verified records stop long before the recent search starts', async () => {
+    const removed = MONTHS.splice(-2) // verified records now end Oct 2025: Nov 2025 to Jul 2026 is never searched
+    try {
+      const old = await lastBeyond('8574680', 4.0, 'high', { before: TODAY, observed: [] })
+      expect(iso(old)).toBe('2025-10-30T17:12') // the last hit found…
+      expect(old.unsearched.from.toISOString().slice(0, 7)).toBe('2025-11') // …but the water may have been there since
+      expect(old.unsearched.to.toISOString().slice(0, 7)).toBe('2026-07')
+      const never = await lastBeyond('8574680', 9, 'high', { before: TODAY, observed: [] })
+      expect(never.time).toBeNull() // not "never": only known back to the start of the search
+      expect(never.unsearched.to.toISOString().slice(0, 7)).toBe('2026-07')
+      const recent = await lastBeyond('8574680', 2.5, 'high', { before: TODAY, observed: [] })
+      expect(recent.unsearched).toBeUndefined() // found in the searched weeks: a plain answer
+    } finally {
+      MONTHS.push(...removed)
+    }
+  })
+})

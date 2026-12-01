@@ -49,7 +49,7 @@ export default function Marine({ marine, now, offsetMs }) {
               <button type="button" className={`wx-alert sev-${a.rank}`} aria-expanded={open === a.id} onClick={() => setOpen(open === a.id ? null : a.id)}>
                 <Icon name={ICON(a.event)} />
                 <strong>{a.event}</strong>
-                <small>{a.onset && a.onset > now ? `from ${when(a.onset)}` : `until ${when(a.ends)}`}</small>
+                <small>{a.onset && a.onset > now ? `from ${when(a.onset)}` : a.ends ? `until ${when(a.ends)}` : 'in force'}</small>
               </button>
             </li>
           ))}

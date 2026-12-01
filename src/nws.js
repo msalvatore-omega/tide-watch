@@ -27,6 +27,8 @@ export function marineZone(lat, lng) {
 
 const SEVERITY = { Extreme: 4, Severe: 3, Moderate: 2, Minor: 1 }
 
+const validDate = (v) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d : null }
+
 /** Keep warnings still in force at `now`, most severe first, one per event name. */
 export function currentAlerts(features, now) {
   const seen = new Set()
@@ -39,13 +41,13 @@ export function currentAlerts(features, now) {
       severity: p.severity,
       rank: SEVERITY[p.severity] ?? 0,
       onset: p.onset ? new Date(p.onset) : null,
-      ends: new Date(p.ends ?? p.expires),
+      ends: validDate(p.ends ?? p.expires), // null when NWS gives no end: in force until replaced or cancelled
       headline: p.headline ?? '',
       description: p.description ?? '',
       instruction: p.instruction ?? '',
       area: p.areaDesc ?? '',
     }))
-    .filter((a) => !(a.ends <= now))
+    .filter((a) => a.ends == null || a.ends > now)
     .sort((a, b) => b.rank - a.rank || (a.onset ?? 0) - (b.onset ?? 0))
     .filter((a) => (seen.has(a.event) ? false : seen.add(a.event)))
 }

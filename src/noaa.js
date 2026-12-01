@@ -7,7 +7,7 @@ const APP_NAME = 'tidely' // NOAA asks clients to identify themselves
 // NOAA lists some stations in ALL CAPS; show those in title case.
 const title = (n) =>
   n && n === n.toUpperCase()
-    ? n.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()).replace(/ (Of|The|And|At|On|In)\b/g, (w) => w.toLowerCase())
+    ? n.toLowerCase().replace(/(^|[\s.,(/&-])([a-z])/g, (m, before, c) => before + c.toUpperCase()).replace(/ (Of|The|And|At|On|In)\b/g, (w) => w.toLowerCase())
     : n
 
 const pad = (n) => String(n).padStart(2, '0')

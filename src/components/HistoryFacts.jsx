@@ -48,10 +48,22 @@ export default function HistoryFacts({ history, flood, now, offsetMs, open = fal
   const { level, dir, current, lastFlood, records } = history.data
   const date = (r) => formatDate(r.time, offsetMs, r.monthOnly)
   const word = dir === 'high' ? 'high' : 'low'
+  const Word = dir === 'high' ? 'Highest' : 'Lowest'
+  // Months with no checked records yet, which weren't searched: only "since at least" is known.
+  const knownSince = (r) => (r?.unsearched ? date({ time: r.unsearched.to, monthOnly: true }) : null)
 
   let currentFact
   if (!current && !records) {
     currentFact = null // no long-term records for this gauge: can't say how unusual this is
+  } else if (current?.unsearched) {
+    currentFact = (
+      <>
+        <Icon name={dir === 'high' ? 'trendUp' : 'trendDown'} /> <strong>{Word} observed water since at least {knownSince(current)}</strong>
+        {current.time
+          ? <>; before a gap in the checked records, it {dir === 'high' ? 'reached' : 'fell to'} {ft(current.height)} on {date(current)}.</>
+          : <>; NOAA's checked records for the months before then aren't out yet.</>}
+      </>
+    )
   } else if (!current) {
     currentFact = <><Icon name={dir === 'high' ? 'trendUp' : 'trendDown'} /> <strong>The {word}est water observed since records began{records ? ` in ${records.since}` : ''}.</strong></>
   } else if (now - current.time < 3 * DAY) {
@@ -67,10 +79,11 @@ export default function HistoryFacts({ history, flood, now, offsetMs, open = fal
 
   // One-line verdict; the sentences open on tap.
   const headline = !current && !records ? 'Records'
+    : current?.unsearched ? `${Word} since at least ${knownSince(current)}`
     : !current ? `${dir === 'high' ? 'Highest' : 'Lowest'} on record`
     : now - current.time < 3 * DAY ? 'Nothing unusual'
     : `${dir === 'high' ? 'Highest' : 'Lowest'} since ${date(current)}`
-  const unusual = current ? now - current.time >= 3 * DAY : Boolean(records)
+  const unusual = current?.unsearched ? true : current ? now - current.time >= 3 * DAY : Boolean(records)
 
   return (
     <details className="panel history" open={open || undefined}>
@@ -83,7 +96,9 @@ export default function HistoryFacts({ history, flood, now, offsetMs, open = fal
         {currentFact && <li>{currentFact}</li>}
         {flood && (
           <li>
-            {lastFlood
+            {lastFlood?.unsearched
+              ? <><Icon name="wave" /> Not at flood stage ({ft(flood.minor)}) since at least {knownSince(lastFlood)}{lastFlood.time ? <>; before a gap in the checked records, it reached {ft(lastFlood.height)} on {date(lastFlood)}.</> : '.'}</>
+              : lastFlood
               ? <><Icon name="wave" /> Last reached flood stage ({ft(flood.minor)}) {relative(lastFlood.time, now)}, on {date(lastFlood)}: {ft(lastFlood.height)}.</>
               : records ? <><Icon name="wave" /> Has not reached flood stage ({ft(flood.minor)}) since records began in {records.since}.</> : <><Icon name="wave" /> No flood stage on record in recent months.</>}
           </li>

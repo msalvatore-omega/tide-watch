@@ -41,7 +41,7 @@ export default function WeekCards({ events, now, offsetMs, alerts, onOpen }) {
           <li key={r.day} className={`${r.day === today ? 'today' : ''}${r.big ? ' big' : ''}`}>
             <div className="wc-top">
               <strong>{r.day === today ? 'Today' : formatDay(r.day).split(',')[0]} {Number(r.day.slice(8))}</strong>
-              {r.range != null && <span className="wc-range" aria-label={`range ${ft(r.range)}`}>{hNum(r.range)}</span>}
+              {r.range != null && <span className="wc-range"><span className="sr-only">Range </span>{hNum(r.range)}<span className="sr-only"> {ft(1).split(' ')[1]}</span></span>}
             </div>
             {r.pts.length > 1 && (
               <svg viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true">
@@ -50,8 +50,8 @@ export default function WeekCards({ events, now, offsetMs, alerts, onOpen }) {
               </svg>
             )}
             <span className="wc-times">
-              <span aria-label="High water">▲ {times(r.list, 'H')}</span>
-              <span aria-label="Low water">▽ {times(r.list, 'L')}</span>
+              <span><span aria-hidden="true">▲ </span><span className="sr-only">High water </span>{times(r.list, 'H')}</span>
+              <span><span aria-hidden="true">▽ </span><span className="sr-only">Low water </span>{times(r.list, 'L')}</span>
             </span>
             {r.big && <span className="wc-flag">Large range</span>}
           </li>

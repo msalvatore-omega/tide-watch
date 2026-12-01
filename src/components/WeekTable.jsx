@@ -3,7 +3,7 @@
 import Icon from './Icon.jsx'
 import { Explain } from './Explain.jsx'
 import { useState } from 'react'
-import { heightAt, formatStationTime, formatAtStation, offsetAt, stationDate, formatDay, isClock24, isMetric, hNum, ft } from '../tides.js'
+import { heightAt, formatStationTime, formatAtStation, offsetAt, stationDate, formatDay, isClock24, isMetric, hNum, ft, formatDuration } from '../tides.js'
 import { sunTimes, moonPhase } from '../astro.js'
 import { floodStage } from '../history.js'
 import { MoonDisc } from './Instruments.jsx'
@@ -80,7 +80,7 @@ function DaySummary({ list, sun, dayOffset, bigEnds, flood }) {
         <div className="sum-sun">
           <Icon name="sunrise" /> {formatAtStation(sun.sunrise, dayOffset)}
           <Icon name="sunset" /> {formatAtStation(sun.sunset, dayOffset)}
-          {daylight && <small>{Math.floor(daylight / 3600e3)}h {String(Math.round((daylight % 3600e3) / 60e3)).padStart(2, '0')}m light</small>}
+          {daylight && <small>{formatDuration(daylight)} light</small>}
         </div>
       )}
       {(stage || big) && (
@@ -161,7 +161,7 @@ export default function WeekTable({ events, now, offsetMs, station, alerts, floo
               const range = Math.max(...hs) - Math.min(...hs)
               const big = r.list.some((e) => bigEnds.has(e.time.getTime()))
               return (
-                <div className={big ? 'strip-range big' : 'strip-range'} aria-label={`range ${ft(range)}${big ? ', large' : ''}`}>
+                <div className={big ? 'strip-range big' : 'strip-range'} role="img" aria-label={`range ${ft(range)}${big ? ', large' : ''}`}>
                   <b>{hNum(range)}</b>
                   <i style={{ height: `${Math.round((range / ((hi - lo) || 1)) * 44)}px` }} />
                 </div>

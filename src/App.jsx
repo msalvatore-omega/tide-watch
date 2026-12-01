@@ -1,7 +1,7 @@
 import Icon from './components/Icon.jsx'
 import { Component, useEffect, useRef, useState } from 'react'
 import { fetchHiLo, fetchStationInfo } from './noaa.js'
-import { tideNow, offsetAt, seriesAt, stationDate, formatStationTime, formatAtStation, formatCountdown, nmText, hwlw, hDiff, tempText, setClock24, isClock24, setMetric, isMetric, ft } from './tides.js'
+import { tideNow, offsetAt, seriesAt, stationDate, formatStationTime, formatAtStation, formatCountdown, nmText, hwlw, hDiff, tempText, beaufort, setClock24, isClock24, setMetric, isMetric, ft } from './tides.js'
 import { useSixMinute, useConditions, useNearestLiveGauge, useFavoriteGlances, useGaugeListed, useOnline, liveNow, isSurge, diffText } from './live.js'
 import { sunTimes, moonPhase, moonTimes, nextMoonEvent } from './astro.js'
 import { useFavorites } from './favorites.js'
@@ -32,9 +32,6 @@ const TABS = [
   { id: 'map', label: 'Map', icon: 'map' },
   { id: 'info', label: 'Info', icon: 'book' },
 ]
-// Wind speed in knots → Beaufort force (the lower bound of each force).
-const BEAUFORT_KT = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64]
-const beaufort = (kt) => BEAUFORT_KT.filter((b) => kt >= b).length
 // NWS period names arrive in title case ("Rest Of Today"); show them as a sentence.
 const sentence = (s) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : s)
 
@@ -127,6 +124,9 @@ function Tidely() {
   useEffect(() => {
     let cancelled = false
     setError('')
+    // This station's tides already on screen: this is the background refresh near the end
+    // of the saved predictions. If it fails, keep them and try again later, quietly.
+    const refreshing = eventsState?.stationId === stationId
     // If the station's details can't be loaded (e.g. offline), fall back to the favorite's saved name.
     const saved = favs.favorites.find((f) => f.id === stationId)
     const fallback = { id: stationId, name: saved?.name ?? `Station ${stationId}`, state: saved?.state }
@@ -137,7 +137,7 @@ function Tidely() {
         setStation({ ...info, id: stationId })
         write(STORAGE_KEY, stationId)
       })
-      .catch((e) => !cancelled && setError(e.message))
+      .catch((e) => !cancelled && !refreshing && setError(e.message))
     return () => { cancelled = true }
   }, [stationId, reloadKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -261,7 +261,7 @@ function Tidely() {
       kind: a.rank >= 3 ? 'wx severe' : 'wx',
       icon: 'flag',
       label: a.event,
-      detail: `${a.event} ${a.onset && a.onset > now ? `from ${formatAtStation(a.onset, wxOffset, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : `until ${formatAtStation(a.ends, wxOffset, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`} (National Weather Service). ${text.length > 420 ? `${text.slice(0, 420)}…` : text}`,
+      detail: `${a.event} ${a.onset && a.onset > now ? `from ${formatAtStation(a.onset, wxOffset, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : a.ends ? `until ${formatAtStation(a.ends, wxOffset, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : 'in force'} (National Weather Service). ${text.length > 420 ? `${text.slice(0, 420)}…` : text}`,
     })
   }
   const moon = moonPhase(now)
@@ -272,7 +272,8 @@ function Tidely() {
   // Which comes next, full or new moon, and in how many days.
   const moonAhead = (() => {
     const full = moon.nextFull < moon.nextNew
-    const days = Math.round(((full ? moon.nextFull : moon.nextNew) - now) / 86400e3)
+    const when = new Date(full ? moon.nextFull : moon.nextNew)
+    const days = Math.round((Date.parse(stationDate(when, wxOffset)) - Date.parse(stationDate(now, wxOffset))) / 86400e3)
     return `${full ? 'full' : 'new'} ${days < 1 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} d`}`
   })()
   const moonNextText = moonNext ? `${moonNext.type === 'rise' ? 'moonrise' : 'moonset'} ${formatAtStation(moonNext.time, tide.offsetMs)}` : ''
@@ -576,7 +577,8 @@ function Tidely() {
                 now={now}
                 {...swing}
                 reading={live}
-                liveStatus={live ? 'ok' : gaugeDown ? 'error' : noGauge ? 'unavailable' : reading ? 'error' : six.status}
+                liveStatus={live ? 'ok' : gaugeDown ? 'down' : noGauge ? 'unavailable' : reading ? 'stale' : six.status}
+                staleHours={reading && !live ? Math.round(reading.ageMs / 3600e3) : null}
               />
             </Fold>
           )}
@@ -629,7 +631,7 @@ function Conditions({ wx, source }) {
   const p = wx.pressure
   const trend = p?.change3h == null ? '' : p.change3h > 1 ? '↗' : p.change3h < -1 ? '↘' : '→'
   const trendWord = trend === '↗' ? 'rising' : trend === '↘' ? 'falling' : trend === '→' ? 'steady' : ''
-  const force = wx.wind ? beaufort(wx.wind.knots) : null
+  const force = wx.wind ? beaufort(wx.wind.knots).force : null
   const said = [
     wx.wind && `Wind ${wx.wind.dir ?? ''} ${Math.round(wx.wind.knots)} knots, force ${force}`,
     p && `barometer ${Math.round(p.mb)} millibars${trendWord ? `, ${trendWord}` : ''}`,
