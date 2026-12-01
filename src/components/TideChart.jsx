@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { heightAt, seriesAt, offsetAt, formatStationTime, formatAtStation, ft } from '../tides.js'
+import { heightAt, seriesAt, offsetAt, formatStationTime, formatAtStation, ft, hNum, hUnit, isMetric } from '../tides.js'
 import { sunTimes } from '../astro.js'
 import { useMedia, ROOMY } from '../useMedia.js'
 
 const PAD = { top: 44, bottom: 50, left: 6, right: 14 }
 const PAST_H = 9
+const AXIS_W = 40 // the height scale down the left, which stays put while the curve scrolls
 const SCREEN_H = 33 // hours across one phone-width; wider screens show more, up to 60
 const FUTURE_H = 7 * 24
 
@@ -23,7 +24,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
   const PLOT_H = gauge ? (roomy ? 330 : 230) : 190
   // With the station's position, night is shaded between sunset and sunrise.
   const HEIGHT = PLOT_H
-  const view = Math.max(0, full) // visible width of the scrolling part
+  const view = Math.max(0, full - AXIS_W) // visible width of the scrolling part
   const hoursShown = Math.min(60, Math.max(SCREEN_H, view / 20)) // about 20 px an hour at most
   const pxPerHour = (view - PAD.left - PAD.right) / hoursShown
   const width = Math.round(PAD.left + PAD.right + pxPerHour * (PAST_H + FUTURE_H))
@@ -97,9 +98,26 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
     .map((e) => `${e.type === 'H' ? 'high water' : 'low water'} ${formatStationTime(e.local)} ${ft(e.height)}`).join(', ')
   const top = PAD.top - 8
   const bottom = PLOT_H - PAD.bottom
+  // Height scale: a round step giving about four to six marks, in the chosen unit.
+  const M = 0.3048
+  const span = hi - lo
+  const step = isMetric()
+    ? (span * M > 3 ? 1 : span * M > 1.2 ? 0.5 : 0.2) / M
+    : span > 9 ? 2 : span > 4.5 ? 1 : 0.5
+  const marks = []
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) {
+    if (y(v) >= top - 2 && y(v) <= bottom + 2) marks.push(v)
+  }
+  const markLabel = (v) => hNum(Math.abs(v) < 1e-9 ? 0 : v).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1')
 
   return (
     <div ref={ref} className="chart chart-wide">
+      <svg className="chart-axis" width={AXIS_W} height={HEIGHT} aria-hidden="true">
+        {marks.map((v) => (
+          <text key={v} x={AXIS_W - 7} y={y(v) + 4} textAnchor="end" className="axis-num">{markLabel(v)}</text>
+        ))}
+        <text x={AXIS_W - 7} y={Math.max(12, (marks.length ? y(marks.at(-1)) : top) - 14)} textAnchor="end" className="axis-unit">{hUnit()}</text>
+      </svg>
       <div
         ref={scroller}
         className="chart-scroll"
@@ -111,6 +129,9 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
       <svg width={width} height={HEIGHT} role="img" aria-label={`Height of tide, observed and predicted, from 9 hours ago to ${days} days ahead. Next: ${summary}.${sunSummary ? ` Then ${sunSummary}.` : ''}`}>
         {nights.filter(([from, to]) => to > from).map(([from, to]) => (
           <rect key={from} x={x(from)} y={top} width={x(to) - x(from)} height={bottom - top} className="night-band" />
+        ))}
+        {marks.map((v) => (
+          <line key={`h${v}`} x1={0} x2={width} y1={y(v)} y2={y(v)} className={Math.abs(v) < 1e-9 ? 'grid-h zero' : 'grid-h'} />
         ))}
         {ticks.map(({ t, midnight }) => (
           <g key={t.getTime()}>

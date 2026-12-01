@@ -1592,3 +1592,10 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
 .notice.offline { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
 @media (prefers-color-scheme: dark) { .error { background: #3d1a10; color: #ffcbb8; } }
 .tour h2 { color: var(--ink); }
+
+/* --- Height scale down the left of the tide graph (stays put while the curve scrolls) --- */
+.chart-axis { flex: none; display: block; overflow: visible; }
+.chart .axis-num { font-family: var(--figures); font-size: 13px; font-weight: 600; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart .axis-unit { font-size: 11px; font-weight: 600; fill: var(--muted); }
+.chart .grid-h { stroke: var(--ink); stroke-width: 1; opacity: 0.08; }
+.chart .grid-h.zero { opacity: 0.2; }

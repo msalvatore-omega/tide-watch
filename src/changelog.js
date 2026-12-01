@@ -11,6 +11,14 @@
 
 export const CHANGELOG = [
   {
+    version: '3.3.0',
+    date: '2026-12-01',
+    title: 'Heights down the side of the graph',
+    changes: [
+      { kind: 'new', text: 'The tide graph on the Now page has a height scale down its left side, with faint lines across, so you can read the height of the water at any time, as on a NOAA chart. The scale stays in place while you slide the graph through the week, and follows your choice of feet or metres.' },
+    ],
+  },
+  {
     version: '3.2.0',
     date: '2026-11-30',
     title: 'The new look, everywhere',
