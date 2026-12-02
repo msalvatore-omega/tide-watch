@@ -14,8 +14,7 @@
   -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+  :root:where([data-theme="dark"]) {
     --bg: #0b1622;
     --panel: #14222f;
     --ink: #e6f0f8;
@@ -26,7 +25,6 @@
     --border: #22384b;
     --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   }
-}
 
 * { box-sizing: border-box; }
 
@@ -226,9 +224,7 @@ footer a { color: var(--brand); }
   color: #6b4a00;
   border: 1px solid #f2d27a;
 }
-@media (prefers-color-scheme: dark) {
-  .alert-banner { background: #3a2f12; color: #ffe4a1; border-color: #6b5520; }
-}
+  :where([data-theme="dark"]) .alert-banner { background: #3a2f12; color: #ffe4a1; border-color: #6b5520; }
 .alerts { margin-top: 14px; padding-bottom: 14px; }
 .alerts .hint { margin: 0 0 10px; }
 .calm { margin: 4px 0 12px; }
@@ -327,9 +323,7 @@ footer a { color: var(--brand); }
 .chart .legend text { font-size: 11px; fill: var(--muted); }
 .alert-banner.surge { background: #e6f2ff; color: #0f3d66; border-color: #9cc8ef; }
 .alert-banner .link { align-self: flex-start; padding: 0; min-height: 32px; }
-@media (prefers-color-scheme: dark) {
-  .alert-banner.surge { background: #12304d; color: #cfe6ff; border-color: #2a5580; }
-}
+  :where([data-theme="dark"]) .alert-banner.surge { background: #12304d; color: #cfe6ff; border-color: #2a5580; }
 .alert-controls label + label { margin-top: 10px; }
 .surge-status { margin: 6px 0 0 !important; }
 .test-push { padding: 0; min-height: 36px; }
@@ -470,9 +464,7 @@ footer { margin-top: 12px; font-size: 0.75rem; }
 .chart .flood-label { font-size: 10.5px; font-weight: 700; fill: #d9480f; }
 .alert-banner.flood { background: #ffe8e0; color: #7a2309; border-color: #f4a58a; }
 .alert-banner.flood.moderate, .alert-banner.flood.major { background: #ffd6d6; color: #6b0b0b; border-color: #e5484d; }
-@media (prefers-color-scheme: dark) {
-  .alert-banner.flood { background: #3d1a10; color: #ffcbb8; border-color: #7a3a22; }
-}
+  :where([data-theme="dark"]) .alert-banner.flood { background: #3d1a10; color: #ffcbb8; border-color: #7a3a22; }
 
 /* --- History --- */
 .history { margin-top: 10px; padding-bottom: 8px; }
@@ -481,13 +473,11 @@ footer { margin-top: 12px; font-size: 0.75rem; }
 .fact-label { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .small-print { font-size: 0.75rem; margin-top: 6px; }
 .notice.offline { display: block; background: #fff4d6; color: #6b4a00; border-color: #f2d27a; font-size: 0.9rem; }
-@media (prefers-color-scheme: dark) { .notice.offline { background: #3a2f12; color: #ffe4a1; border-color: #6b5520; } }
+ :where([data-theme="dark"]) .notice.offline { background: #3a2f12; color: #ffe4a1; border-color: #6b5520; } 
 
 /* --- Accessibility: contrast-safe colours, visible keyboard focus --- */
 :root { --on-brand: #fff; --low-text: #8f5400; --live: #c62f35; }
-@media (prefers-color-scheme: dark) {
-  :root { --on-brand: #06141f; --low-text: #f0b04a; --live: #ff8f93; }
-}
+  :root:where([data-theme="dark"]) { --on-brand: #06141f; --low-text: #f0b04a; --live: #ff8f93; }
 .badge { background: #c62f35; }
 .kind.live { color: var(--live); }
 .scene-badge.live { color: #c62f35; }
@@ -499,7 +489,7 @@ footer { margin-top: 12px; font-size: 0.75rem; }
 .chart .dot-high { fill: var(--high); }
 .chart .dot-low { fill: var(--low); }
 .chart .dot-now-forecast { stroke: var(--brand); fill: var(--panel); }
-@media (prefers-color-scheme: dark) { .flood-line { stroke: #ff8a50; } .chart .flood-label { fill: #ff8a50; } }
+ :where([data-theme="dark"]) .flood-line { stroke: #ff8a50; } :where([data-theme="dark"]) .chart .flood-label { fill: #ff8a50; } 
 
 /* --- Tabs --- */
 .tabs { grid-template-columns: repeat(4, 1fr); }
@@ -540,11 +530,9 @@ details.history[open] { padding-bottom: 8px; }
 .badge-detail { margin: 8px 2px 0; padding: 8px 12px; border-radius: 12px; font-size: 0.9rem; line-height: 1.4; background: #fff4d6; color: #6b4a00; }
 .badge-detail.flood { background: #ffe8e0; color: #7a2309; }
 .badge-detail.surge { background: #e6f2ff; color: #0f3d66; }
-@media (prefers-color-scheme: dark) {
-  .badge-detail { background: #3a2f12; color: #ffe4a1; }
-  .badge-detail.flood { background: #3d1a10; color: #ffcbb8; }
-  .badge-detail.surge { background: #12304d; color: #cfe6ff; }
-}
+  :where([data-theme="dark"]) .badge-detail { background: #3a2f12; color: #ffe4a1; }
+  :where([data-theme="dark"]) .badge-detail.flood { background: #3d1a10; color: #ffcbb8; }
+  :where([data-theme="dark"]) .badge-detail.surge { background: #12304d; color: #cfe6ff; }
 
 /* --- Tide dial --- */
 .dial-wrap { background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); margin: 10px 0; padding: 6px 8px 8px; }
@@ -668,7 +656,7 @@ footer { margin-top: 10px; }
 .strip-evt .dot-low { fill: var(--low); }
 .strip-evt .dot-flood { fill: #d9480f; }
 .strip-evt .strip-big { fill: none; stroke: #e2a23b; stroke-width: 2; }
-@media (prefers-color-scheme: dark) { .strip-night { fill: #000; opacity: 0.35; } }
+ :where([data-theme="dark"]) .strip-night { fill: #000; opacity: 0.35; } 
 .legend-line { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 4px; font-size: 0.72rem; color: var(--muted); }
 .legend-line span { display: inline-flex; align-items: center; gap: 4px; }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
@@ -722,11 +710,9 @@ footer .about { flex: 1; min-width: 0; }
 .kind-tag.new { background: color-mix(in srgb, #1f7a45 16%, var(--panel)); color: #17603a; }
 .kind-tag.improved { background: color-mix(in srgb, var(--brand) 16%, var(--panel)); color: #14507f; }
 .kind-tag.fixed { background: color-mix(in srgb, #d98b1c 20%, var(--panel)); color: #7a4a00; }
-@media (prefers-color-scheme: dark) {
-  .kind-tag.new { color: #8fe0b0; }
-  .kind-tag.improved { color: #a9d6fb; }
-  .kind-tag.fixed { color: #f6c97a; }
-}
+  :where([data-theme="dark"]) .kind-tag.new { color: #8fe0b0; }
+  :where([data-theme="dark"]) .kind-tag.improved { color: #a9d6fb; }
+  :where([data-theme="dark"]) .kind-tag.fixed { color: #f6c97a; }
 
 /* --- Scene labels (drawn in the picture) --- */
 .scene-label rect { fill: rgba(255, 255, 255, 0.9); }
@@ -826,10 +812,7 @@ footer .about { flex: 1; min-width: 0; }
 .field input { width: 100%; min-width: 0; min-height: 40px; padding: 0 10px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 1rem; }
 .field em { font-style: normal; color: var(--muted); }
 
-@media (prefers-color-scheme: dark) {
-  :root { --ok-text: #8fe0b0; --warn-text: #f6c97a; --bad-text: #ff9a9e; }
-
-}
+  :root:where([data-theme="dark"]) { --ok-text: #8fe0b0; --warn-text: #f6c97a; --bad-text: #ff9a9e; }
 
 /* --- Marine warnings and forecast --- */
 .marine.has-alerts { border-left: 5px solid #c2272d; }
@@ -958,7 +941,7 @@ footer .about { flex: 1; min-width: 0; }
 .folds > details.history .history-headline.unusual { color: var(--now-text, #b3242a); font-weight: 600; }
 .folds > details.history > summary::after { content: '›'; color: var(--muted); font-size: 1.3rem; }
 .folds > details.history[open] > summary::after { transform: rotate(90deg); }
-@media (prefers-color-scheme: dark) { :root { --now-text: #ff9a9e; } }
+ :root:where([data-theme="dark"]) { --now-text: #ff9a9e; } 
 .hero-moon { display: flex; flex-direction: column; align-items: center; gap: 1px; flex: none; }
 .hero-moon small { font-size: 0.7rem; color: var(--muted); }
 
@@ -1052,11 +1035,9 @@ h1 .icon { color: var(--brand); }
 .chart .sun-mark line { stroke: #b5770f; stroke-width: 1; stroke-dasharray: 2 2; opacity: 0.7; }
 .chart .sun-mark .icon { color: #b5770f; overflow: visible; }
 .chart .tick.sun { fill: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-@media (prefers-color-scheme: dark) {
-  .chart .night-band { fill: #000; opacity: 0.28; }
-  .chart .sun-mark line { stroke: #f2c14e; }
-  .chart .sun-mark .icon { color: #f2c14e; }
-}
+  :where([data-theme="dark"]) .chart .night-band { fill: #000; opacity: 0.28; }
+  :where([data-theme="dark"]) .chart .sun-mark line { stroke: #f2c14e; }
+  :where([data-theme="dark"]) .chart .sun-mark .icon { color: #f2c14e; }
 
 /* ---------- Tablets and desktops ---------- */
 /* Room for a taller graph: bigger figures to match. */
@@ -1177,10 +1158,10 @@ h1 .icon { color: var(--brand); }
   .week .week-table .day { border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; margin: 0; }
   .week .week-table .day.today { margin: 0; border-color: var(--brand); }
 }
-@media (min-width: 1080px) and (prefers-color-scheme: dark) {
-  .sum-sun .icon { color: #f2c14e; }
-  .sum-flag.flood { color: #ffb08a; }
-  .sum-flag.big { color: #f5c46b; }
+@media (min-width: 1080px) {
+  :where([data-theme="dark"]) .sum-sun .icon { color: #f2c14e; }
+  :where([data-theme="dark"]) .sum-flag.flood { color: #ffb08a; }
+  :where([data-theme="dark"]) .sum-flag.big { color: #f5c46b; }
 }
 
 /* ---------- The logo and name: a button back to the Now page ---------- */
@@ -1222,8 +1203,7 @@ h1 .home:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   --figures: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+  :root:where([data-theme="dark"]) {
     --bg: #08141d;
     --panel: #0f202c;
     --ink: #e6eef2;
@@ -1246,7 +1226,6 @@ h1 .home:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
     --seg: #172c3a;
     --night: rgba(0, 0, 0, 0.3);
   }
-}
 
 /* Figures: heights, times, wind, all in the instrument face */
 h1 .home, .hero-height, .next-time, .cond-tile b, .wc-range, .wc-top strong, .strip-day span,
@@ -1300,7 +1279,7 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
 .warn-detail { margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border); font-size: 0.9rem; line-height: 1.45; }
 .warn-detail p { margin: 0; }
 .warn-detail p + p { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hair); }
-@media (prefers-color-scheme: dark) { .warn-banner.flood { background: #3d1a10; border-color: #7a3a22; color: #ffcbb8; } }
+ :where([data-theme="dark"]) .warn-banner.flood { background: #3d1a10; border-color: #7a3a22; color: #ffcbb8; } 
 
 /* --- Hero: the height, then the curve --- */
 .hero { margin-top: 0; padding: 18px 16px 14px; border-radius: 20px; box-shadow: none; }
@@ -1468,9 +1447,7 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
 .map { border-radius: 16px; border-color: var(--border); background: var(--bg); }
 /* The street map, quietened to fog grey (a night chart in dark mode) so the gauges stand out. */
 .map .leaflet-tile-pane { filter: grayscale(1) sepia(0.18) hue-rotate(160deg) saturate(0.7) brightness(1.04) contrast(0.9); }
-@media (prefers-color-scheme: dark) {
-  .map .leaflet-tile-pane { filter: grayscale(1) invert(1) sepia(0.25) hue-rotate(165deg) saturate(0.8) brightness(0.78) contrast(1.05); }
-}
+  :where([data-theme="dark"]) .map .leaflet-tile-pane { filter: grayscale(1) invert(1) sepia(0.25) hue-rotate(165deg) saturate(0.8) brightness(0.78) contrast(1.05); }
 .map .leaflet-bar { border: 1px solid var(--border); border-radius: 12px; box-shadow: none; overflow: hidden; }
 .map .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; background: var(--panel); color: var(--ink); border-bottom-color: var(--border); }
 .map .leaflet-bar a:hover { background: var(--bg); }
@@ -1525,14 +1502,14 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
 .wx-alert small { color: inherit; }
 .wx-alert-detail { background: var(--bg); }
 .wx-forecast dt { color: var(--muted); }
-@media (prefers-color-scheme: dark) { .wx-alert.sev-3, .wx-alert.sev-4 { background: #3d1a10; border-color: #7a3a22; color: #ffcbb8; } }
+ :where([data-theme="dark"]) .wx-alert.sev-3, :where([data-theme="dark"]) .wx-alert.sev-4 { background: #3d1a10; border-color: #7a3a22; color: #ffcbb8; } 
 /* Sun and moon: the day as one bar, night in ink, daylight warm, now in orange */
 .daybar-wrap { background: none; box-shadow: none; }
 .daybar { height: 10px; border-radius: 5px; background: var(--ink); }
 .daybar-day { background: #f3d58a; border-radius: 5px; }
 .daybar-now { background: var(--now); box-shadow: 0 0 0 2px var(--panel); }
 .daybar-labels { font-variant-numeric: tabular-nums; }
-@media (prefers-color-scheme: dark) { .daybar { background: #26404f; } .daybar-day { background: #c9a24a; } }
+ :where([data-theme="dark"]) .daybar { background: #26404f; } :where([data-theme="dark"]) .daybar-day { background: #c9a24a; } 
 /* Quick answers */
 .glance-btn { background: var(--bg); border: 1px solid transparent; box-shadow: none; border-radius: 14px; color: var(--ink); }
 .glance-btn .icon, .glance-icon { color: var(--brand); }
@@ -1560,7 +1537,7 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
 .alert-banner.surge { background: var(--signal-bg); color: var(--signal-ink); border-color: transparent; }
 .badge, .whatsnew-tag.fresh { background: var(--now); color: #fff; }
 .secondary.ghost { color: var(--brand); border-color: var(--brand); }
-@media (prefers-color-scheme: dark) { .badge, .whatsnew-tag.fresh { color: #06141f; } }
+ :where([data-theme="dark"]) .badge, :where([data-theme="dark"]) .whatsnew-tag.fresh { color: #06141f; } 
 
 /* --- Shared pieces: station search, What's new, tour, help, week table, legends --- */
 .picker { box-shadow: none; border-radius: 20px; }
@@ -1590,7 +1567,7 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
 .lgl.nowl { border-color: var(--now); border-top-style: solid; }
 .error { background: #fde4dc; color: #7a1f0b; border-radius: 14px; }
 .notice.offline { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
-@media (prefers-color-scheme: dark) { .error { background: #3d1a10; color: #ffcbb8; } }
+ :where([data-theme="dark"]) .error { background: #3d1a10; color: #ffcbb8; } 
 .tour h2 { color: var(--ink); }
 
 /* --- Height scale down the left of the tide graph (stays put while the curve scrolls) --- */
@@ -1624,7 +1601,7 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
 /* ---------- Red is observed, blue is predicted ----------
    Crimson rather than orange-red, so it cannot be taken for the orange "now" marker. */
 :root { --observed: #c8102e; --predicted: #1d5fd1; }
-@media (prefers-color-scheme: dark) { :root { --observed: #ff6b78; --predicted: #6fb0ff; } }
+ :root:where([data-theme="dark"]) { --observed: #ff6b78; --predicted: #6fb0ff; } 
 .chart .line-observed { stroke: var(--observed); }
 .chart .line-forecast { stroke: var(--predicted); }
 .chart .dot-now-forecast { stroke: var(--predicted); }
@@ -1634,3 +1611,21 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
 .mark-obs { color: var(--observed); font-weight: 700; font-style: normal; }
 .mark-pred { color: var(--predicted); font-weight: 700; font-style: normal; }
 .chip.on .mark-obs, .chip.on .mark-pred { color: inherit; }
+
+/* ---------- Light / dark toggle in the header ---------- */
+header .theme-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; order: 3; }
+header .station-row { order: 2; }
+header h1 { order: 1; }
+/* Phones: logo, then the toggle beside it; the station row keeps the rest of the line. */
+@media (max-width: 480px) {
+  header { gap: 4px; }
+  header .theme-btn { order: 2; width: 40px; height: 40px; min-height: 40px; margin-left: auto; }
+  header .station-row { order: 3; }
+}
+@media (max-width: 480px) {
+  header .station-row { gap: 4px; }
+  header .star { width: 38px; height: 38px; min-height: 38px; }
+  header .station { padding: 6px 8px 6px 10px; }
+  header .station-name { font-size: 1.12rem; }
+  h1 .home { font-size: 1.4rem; padding: 0 4px; margin-left: -4px; gap: 0.25em; }
+}

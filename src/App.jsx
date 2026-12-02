@@ -10,6 +10,7 @@ import HistoryFacts from './components/HistoryFacts.jsx'
 import TideChart from './components/TideChart.jsx'
 import MapTab from './components/MapTab.jsx'
 import { useMedia, DESKTOP } from './useMedia.js'
+import { useTheme, setThemePref } from './theme.js'
 import StationPicker from './components/StationPicker.jsx'
 import Instruments, { freshWeather, MoonDisc } from './components/Instruments.jsx'
 import WhatsNew from './components/WhatsNew.jsx'
@@ -104,6 +105,7 @@ function Tidely() {
   const glances = useFavoriteGlances(favs.favorites)
   // On a wide screen there is room to show every Info row open, side by side.
   const desktop = useMedia(DESKTOP)
+  const { theme, chosen: themeChosen } = useTheme()
   useEffect(() => {
     if (!online || !favoriteIds) return
     const timer = setTimeout(() => {
@@ -324,6 +326,15 @@ function Tidely() {
             <Icon name="wave" /> Tidely
           </button>
         </h1>
+        <button
+          type="button"
+          className="star theme-btn"
+          onClick={() => setThemePref(theme === 'dark' ? 'light' : 'dark')}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        >
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size="1.25rem" />
+        </button>
         {!picking && (
           <div className="station-row">
             <button className="station" onClick={() => setPicking(true)} aria-label="Change station">
@@ -598,6 +609,8 @@ function Tidely() {
             <div className="about-tools">
               <button type="button" className="link" onClick={toggleClock}><Icon name="clock" /> Use the {clock24 ? '12' : '24'}-hour clock</button>
               <button type="button" className="link" onClick={toggleUnits}><Icon name="ruler" /> Use {metric ? 'feet and °F' : 'metres and °C'}</button>
+              <button type="button" className="link" onClick={() => setThemePref(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> Use {theme === 'dark' ? 'light' : 'dark'} mode</button>
+              {themeChosen && <button type="button" className="link" onClick={() => setThemePref(null)}><Icon name="gear" /> Match my device's light or dark setting</button>}
               <Glossary />
               <button type="button" className="link" onClick={() => setTourRequest((n) => n + 1)}><Icon name="tour" /> Show the tour</button>
             </div>

@@ -3,6 +3,7 @@
 // Zoomed in, each gauge in view is labelled with the height of tide it is reading now.
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
+import { isDark, useTheme } from '../theme.js'
 import 'leaflet/dist/leaflet.css'
 import { fetchLevelNow, fetchNextTides, fetchConditions } from '../noaa.js'
 import { ft, formatCountdown, tempText } from '../tides.js'
@@ -24,7 +25,7 @@ const SURGE = [
 const NO_READING = '#ffffff'
 // Rims and the ring round your station: navy, or pale on the dark (night) map. The dots
 // are drawn on a canvas, so this is chosen here rather than in the stylesheet.
-const ink = () => (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? '#e6eef2' : '#0f2231')
+const ink = () => (isDark() ? '#e6eef2' : '#0f2231')
 const surgeColour = (diff) => (diff == null ? NO_READING : SURGE.find((b) => diff >= b.from).colour)
 const ARROW = { rising: '▲', falling: '▼', steady: '◆' }
 const TREND = { rising: 'rising', falling: 'falling', steady: 'steady' }
@@ -36,6 +37,7 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
   const layer = useRef(null)
   const handlers = useRef({})
   const levelLayer = useRef(null)
+  const { theme } = useTheme()
   const wide = useMedia(DESKTOP)
   const gaugeMarkers = useRef(new Map()) // station id → its dot, to colour once it is read
   const [view, setView] = useState(0) // bumps when the map stops moving
@@ -74,7 +76,7 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
     if (!me) return
     if (me.accuracy > 30) L.circle([me.lat, me.lng], { radius: me.accuracy, color: ink(), weight: 1, fillColor: ink(), fillOpacity: 0.08, interactive: false }).addTo(group)
     L.circleMarker([me.lat, me.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#0f2231', fillOpacity: 1 }).bindPopup('You are here').addTo(group)
-  }, [me])
+  }, [me, theme])
 
   // Searching by name: frame the matching stations.
   const focusKey = (focus ?? []).map((s) => s.id).join(',')
@@ -173,7 +175,7 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
       marker.bindPopup(() => (built ??= build()))
       marker.addTo(group)
     }
-  }, [stations, liveIds, liveOnly, currentId])
+  }, [stations, liveIds, liveOnly, currentId, theme])
 
   // Which gauges are in view: the nearest MAX_LEVELS to the middle of the map.
   useEffect(() => {

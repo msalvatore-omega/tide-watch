@@ -11,6 +11,15 @@
 
 export const CHANGELOG = [
   {
+    version: '3.5.0',
+    date: '2026-12-02',
+    title: 'Light or dark, your choice',
+    changes: [
+      { kind: 'new', text: 'A moon or sun button at the top of every page switches Tidely between dark and light, whatever your phone or computer is set to. Your choice is remembered on this device.' },
+      { kind: 'new', text: 'To follow your device\'s own light or dark setting again, open ⓘ at the foot of the page and choose "Match my device\'s light or dark setting".' },
+    ],
+  },
+  {
     version: '3.4.2',
     date: '2026-12-02',
     title: 'Red for observed, blue for predicted',
