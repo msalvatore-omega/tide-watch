@@ -373,7 +373,7 @@ function Tidely() {
                 onClick={() => setStationId(f.id)}
               >
                 <span className="fav-name">{f.name.split(',')[0]}</span>
-                {g && <span className="fav-level">{g.observed ? '●' : '○'} {ft(g.height)} {arrow}</span>}
+                {g && <span className="fav-level"><i className={g.observed ? 'mark-obs' : 'mark-pred'}>{g.observed ? '●' : '○'}</i> {ft(g.height)} {arrow}</span>}
               </button>
             )
           })}
@@ -449,7 +449,7 @@ function Tidely() {
 
           <section className="hero">
             <div className="hero-top">
-              <p className="hero-label">Height of tide · {live ? `observed ${formatAtStation(live.time, tide.offsetMs)}` : 'predicted'}</p>
+              <p className="hero-label">Height of tide · {live ? <><b className="mark-obs">observed</b> {formatAtStation(live.time, tide.offsetMs)}</> : <b className="mark-pred">predicted</b>}</p>
               <div className="hero-main">
                 <div className="hero-height">{heightFigure}<span className="hero-unit"> {heightUnit}</span></div>
                 <div className="hero-chips">

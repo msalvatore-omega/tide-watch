@@ -11,6 +11,15 @@
 
 export const CHANGELOG = [
   {
+    version: '3.4.2',
+    date: '2026-12-02',
+    title: 'Red for observed, blue for predicted',
+    changes: [
+      { kind: 'improved', text: 'On the tide graph the water measured at the gauge is now a red line and the prediction a blue one, so the two are easy to tell apart at a glance. The orange line still marks now.' },
+      { kind: 'improved', text: 'The word "observed" or "predicted" above the height of tide, and the dots on your favorite stations, are now red or blue to match, and the Week curves are drawn in the same blue.' },
+    ],
+  },
+  {
     version: '3.4.1',
     date: '2026-12-01',
     title: 'Ten small fixes',

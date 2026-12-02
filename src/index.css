@@ -1620,3 +1620,17 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
   .hero-chips { flex-direction: column; align-items: flex-start; padding-bottom: 4px; }
   .hero-moonphase .moon-disc { width: 56px; height: 56px; }
 }
+
+/* ---------- Red is observed, blue is predicted ----------
+   Crimson rather than orange-red, so it cannot be taken for the orange "now" marker. */
+:root { --observed: #c8102e; --predicted: #1d5fd1; }
+@media (prefers-color-scheme: dark) { :root { --observed: #ff6b78; --predicted: #6fb0ff; } }
+.chart .line-observed { stroke: var(--observed); }
+.chart .line-forecast { stroke: var(--predicted); }
+.chart .dot-now-forecast { stroke: var(--predicted); }
+.strip-line { stroke: var(--predicted); }
+.lgl.obs { border-color: var(--observed); }
+.lgl.pred { border-color: var(--predicted); }
+.mark-obs { color: var(--observed); font-weight: 700; font-style: normal; }
+.mark-pred { color: var(--predicted); font-weight: 700; font-style: normal; }
+.chip.on .mark-obs, .chip.on .mark-pred { color: inherit; }
