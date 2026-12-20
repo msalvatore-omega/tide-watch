@@ -545,7 +545,7 @@ function Tidely() {
         </>
       )}
 
-      {tide && tab === 'week' && <WeekTable events={events} now={now} offsetMs={tide.offsetMs} station={station} alerts={swing.alerts} flood={flood} />}
+      {tide && tab === 'week' && <WeekTable events={events} now={now} offsetMs={tide.offsetMs} station={station} alerts={swing.alerts} flood={flood} largeRange={swing.threshold} waterTemp={wx?.waterTemp ?? null} waterTempFrom={hasGauge ? null : weatherGauge?.name} />}
       {tab === 'map' && <MapTab station={station} onPick={(id) => { setStationId(id); setTab('now') }} isFavorite={favs.isFavorite} onToggleFavorite={favs.toggle} />}
       {tide && view && tab === 'info' && (
         <div className="folds">

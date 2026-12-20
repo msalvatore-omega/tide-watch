@@ -11,6 +11,16 @@
 
 export const CHANGELOG = [
   {
+    version: '3.7.0',
+    date: '2026-12-20',
+    title: 'Tides in your calendar, and a chart scale to steer by',
+    changes: [
+      { kind: 'new', text: 'Put the tides in Outlook, Apple Calendar or Google Calendar: on the Week page, tap Calendar, choose 7, 14 or 30 days, high water, low water or both, and a reminder if you want one, then download. Each tide comes with its height, whether it is in daylight, sunrise and sunset, the moon and the sea temperature, and a negative low tide or flood stage is flagged.' },
+      { kind: 'new', text: 'Under the tide graph on the Now page is a striped scale, like the border of a chart, showing the whole span from a day back to a week ahead. A framed window marks the part on screen and an orange line marks now: drag the window, or tap the scale to jump to any day.' },
+      { kind: 'improved', text: 'The calendar file for large ranges is now written in the stricter form Outlook expects.' },
+    ],
+  },
+  {
     version: '3.6.0',
     date: '2026-12-20',
     title: 'Look back a whole day on the graph',

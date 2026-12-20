@@ -34,7 +34,10 @@ Every graphic carries a spoken description for screen readers.
   scale and facts, large ranges with alert levels and calendar export.
 
 **📅 Week**: one small tide curve per day (night shaded, HW/LW marked, large ranges
-ringed); the full table is one tap away and is what prints.
+ringed); the full table is one tap away and is what prints. **Calendar** downloads
+the next 7, 14 or 30 days of high and/or low waters as a calendar file (.ics) for
+Outlook, Apple or Google Calendar, each with its height, daylight or dark, sunrise and
+sunset, the moon and the sea temperature, with an optional reminder.
 
 **Help**: a first-visit tour, a ? on every panel (how to read it, and its terms), tappable
 terms, and a glossary under ⓘ.
@@ -73,7 +76,7 @@ npm run dev
 ```
 
 ```bash
-npm test        # 76 unit tests: tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, changelog
+npm test        # 84 unit tests: tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, tide calendar, changelog
 ```
 
 `npm run dev` also prints a Network URL you can open on a phone on the same Wi-Fi.

@@ -3,6 +3,7 @@ import { Explain } from './Explain.jsx'
 import { useEffect, useState } from 'react'
 import { findAlerts, alertsToICS } from '../alerts.js'
 import { formatStationTime, formatCountdown, hwlw, ft } from '../tides.js'
+import { downloadICS, icsFile } from '../tideCalendar.js'
 import { diffText, isSurge, SURGE_CHOICES, DEFAULT_SURGE_FT } from '../live.js'
 import { pushSupported, needsHomeScreen, enablePush, syncPush, disablePush, sendTestPush } from '../push.js'
 import { NOTIFICATIONS_ENABLED } from '../config.js'
@@ -190,12 +191,8 @@ export default function AlertsPanel({ station, now, alerts, stats, threshold, se
   }
 
   const downloadCalendar = () => {
-    const blob = new Blob([alertsToICS(alerts, station.name)], { type: 'text/calendar' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `tidely-tidal-ranges-${station.id}.ics`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    // Long lines folded as calendar files require (Outlook is strict about it).
+    downloadICS(icsFile(alertsToICS(alerts, station.name).split('\r\n')), `tidely-tidal-ranges-${station.id}.ics`)
   }
 
   const surgeStatus =

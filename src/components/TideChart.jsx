@@ -9,6 +9,7 @@ const HOME_H = 9 // …but opens with 9 hours behind now; slide right to look fu
 const AXIS_W = 40 // the height scale down the left, which stays put while the curve scrolls
 const SCREEN_H = 33 // hours across one phone-width; wider screens show more, up to 60
 const FUTURE_H = 7 * 24
+const RAIL_GAP = 14 // the time scale under the graph stops this short of the right edge
 
 /**
  * Tide from a day ago to 7 days ahead, scrolled sideways (one screen is about 33
@@ -62,6 +63,58 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
 
   const start = now.getTime() - PAST_H * 3600e3
   const end = now.getTime() + FUTURE_H * 3600e3
+
+  // The time scale under the graph, drawn like the border scale of a chart: the whole
+  // day-back-to-week-ahead span in miniature, with a window over the part in view.
+  // The window follows the graph through refs, so scrolling doesn't redraw the graph.
+  const railW = Math.max(0, view - RAIL_GAP)
+  const k = width > 0 ? railW / width : 0 // rail px per graph px
+  const rail = useRef(null)
+  const thumb = useRef(null)
+  const railDrag = useRef(null)
+  const timeAt = (px) => start + ((px - PAD.left) / (width - PAD.left - PAD.right)) * (end - start)
+  const whenText = (t) => formatAtStation(new Date(t), offsetAt(events, t), { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+  const moveThumb = (left) => {
+    if (thumb.current) thumb.current.style.transform = `translateX(${(left * k).toFixed(1)}px)`
+    if (rail.current) {
+      rail.current.setAttribute('aria-valuenow', String(Math.round(left)))
+      rail.current.setAttribute('aria-valuetext', `Showing ${whenText(Math.max(start, timeAt(left)))} to ${whenText(Math.min(end, timeAt(left + view)))}`)
+    }
+  }
+  useEffect(() => { moveThumb(scroller.current?.scrollLeft ?? 0) })
+  const railTo = (clientX, grab) => {
+    const el = scroller.current
+    if (!el || !rail.current || !k) return
+    el.scrollLeft = (clientX - rail.current.getBoundingClientRect().left) / k - grab
+  }
+  const railHandlers = {
+    onPointerDown: (e) => {
+      if (e.button > 0 || !k) return
+      e.preventDefault()
+      const px = e.clientX - e.currentTarget.getBoundingClientRect().left
+      const at = (scroller.current?.scrollLeft ?? 0) * k
+      const onThumb = px >= at && px <= at + view * k
+      // Grab the window where it was touched; a touch elsewhere brings the window's middle there.
+      const grab = onThumb ? (px - at) / k : view / 2
+      railDrag.current = { grab }
+      railTo(e.clientX, grab)
+      e.currentTarget.setPointerCapture(e.pointerId)
+      e.currentTarget.classList.add('dragging')
+    },
+    onPointerMove: (e) => { if (railDrag.current) railTo(e.clientX, railDrag.current.grab) },
+    onPointerUp: (e) => { railDrag.current = null; e.currentTarget.classList.remove('dragging') },
+    onKeyDown: (e) => {
+      const el = scroller.current
+      if (!el) return
+      const step = { ArrowRight: 3, ArrowLeft: -3, PageDown: 24, PageUp: -24 }[e.key]
+      if (step) el.scrollBy({ left: step * pxPerHour, behavior: 'smooth' })
+      else if (e.key === 'Home') el.scrollTo({ left: 0, behavior: 'smooth' })
+      else if (e.key === 'End') el.scrollTo({ left: width, behavior: 'smooth' })
+      else return
+      e.preventDefault()
+    },
+  }
+  railHandlers.onPointerCancel = railHandlers.onPointerUp
   const samples = []
   const fineEnd = predicted?.length ? predicted.at(-1).time.getTime() : 0
   for (let t = start; t <= end; t += 10 * 60e3) {
@@ -159,6 +212,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
           const off = e.currentTarget.scrollLeft - homeLeft
           setAway(Math.abs(off) > view * 0.35)
           setBehind(off < 0)
+          moveThumb(e.currentTarget.scrollLeft)
         }}
         {...dragHandlers}
       >
@@ -220,6 +274,39 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
           ))}
         </svg>
       )}
+      {k > 0 && (() => {
+        // 6-hour blocks, alternately dark and light by the station's clock, as on a chart's border.
+        const edges = [0, ...ticks.map((tk) => x(tk.t) * k), railW]
+        const firstHour = ticks.length ? new Date(ticks[0].t.getTime() + offsetAt(events, ticks[0].t)).getUTCHours() : 0
+        const blocks = edges.slice(0, -1).map((x0, i) => ({ x0, x1: edges[i + 1], dark: (((firstHour / 6) + i + 1) % 2) === 0 }))
+        const nowRail = x(now.getTime()) * k
+        return (
+          <div className="chart-rail" style={{ marginLeft: AXIS_W, width: railW }}>
+            <div
+              ref={rail}
+              className="rail-track"
+              role="slider"
+              tabIndex={0}
+              aria-label="Move the tide graph through time"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(0, Math.round(width - view))}
+              {...railHandlers}
+            >
+              <svg className="rail-scale" width={railW} height="12" aria-hidden="true">
+                {blocks.map((b) => <rect key={b.x0} x={b.x0} y="0.5" width={Math.max(0, b.x1 - b.x0)} height="11" className={b.dark ? 'rail-block dark' : 'rail-block'} />)}
+                <rect x="0.5" y="0.5" width={railW - 1} height="11" className="rail-frame" />
+                <line x1={nowRail} x2={nowRail} y1="-3" y2="15" className="rail-now" />
+              </svg>
+              <div ref={thumb} className="rail-thumb" style={{ width: view * k }} aria-hidden="true"><i /><i /><i /></div>
+            </div>
+            <div className="rail-days" aria-hidden="true">
+              {ticks.filter((tk) => tk.midnight && x(tk.t) * k < railW - 44).map((tk) => ( // no label where it wouldn't fit
+                <span key={tk.t.getTime()} style={{ left: x(tk.t) * k }}>{formatAtStation(tk.t, offsetAt(events, tk.t), { weekday: 'short', day: 'numeric' })}</span>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
       {away && (
         <button type="button" className="chart-now" onClick={() => scroller.current?.scrollTo({ left: homeLeft, behavior: 'smooth' })}>
           {behind ? 'Now ›' : '‹ Now'}

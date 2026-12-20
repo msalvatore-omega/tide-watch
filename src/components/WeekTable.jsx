@@ -7,6 +7,7 @@ import { heightAt, formatStationTime, formatAtStation, offsetAt, stationDate, fo
 import { sunTimes, moonPhase } from '../astro.js'
 import { floodStage } from '../history.js'
 import { MoonDisc } from './Instruments.jsx'
+import CalendarExport from './CalendarExport.jsx'
 import { useWidth } from './useWidth.js'
 import { useMedia, DESKTOP } from '../useMedia.js'
 
@@ -93,8 +94,9 @@ function DaySummary({ list, sun, dayOffset, bigEnds, flood }) {
   )
 }
 
-export default function WeekTable({ events, now, offsetMs, station, alerts, flood }) {
+export default function WeekTable({ events, now, offsetMs, station, alerts, flood, largeRange, waterTemp, waterTempFrom }) {
   const [view, setView] = useState('chart')
+  const [calendar, setCalendar] = useState(false)
   const wide = useMedia(DESKTOP)
   const [ref, width] = useWidth()
   const today = stationDate(now, offsetMs)
@@ -132,9 +134,13 @@ export default function WeekTable({ events, now, offsetMs, station, alerts, floo
               <button key={v} type="button" role="radio" aria-checked={view === v} aria-label={v === 'chart' ? 'Curves' : 'Table'} className={view === v ? 'on' : ''} onClick={() => setView(v)}><Icon name={icon} /></button>
             ))}
           </div>
+          <button type="button" className={calendar ? 'link small cal-toggle on' : 'link small cal-toggle'} onClick={() => setCalendar(!calendar)} aria-expanded={calendar} aria-label="Add tides to your calendar"><Icon name="calendar" /><span className="cal-toggle-text">Calendar</span></button>
           <button type="button" className="link small" onClick={() => window.print()} aria-label="Print the tide table"><Icon name="print" /></button>
         </div>
       </div>
+      {calendar && station && (
+        <CalendarExport events={events} now={now} station={station} flood={flood} largeRange={largeRange} waterTemp={waterTemp} waterTempFrom={waterTempFrom} onClose={() => setCalendar(false)} />
+      )}
       <p className="hint print-only">{station?.name}{station?.state ? `, ${station.state}` : ''} · heights in {isMetric() ? 'metres' : 'feet'} above chart datum (MLLW) · station time</p>
 
       <div className={view === 'chart' ? 'week-strips' : 'week-strips hidden'}>

@@ -1633,11 +1633,54 @@ header h1 { order: 1; }
 /* --- Tide graph: movable with a mouse too --- */
 .chart-scroll { user-select: none; -webkit-user-select: none; }
 @media (hover: hover) and (pointer: fine) {
-  /* A thin visible scroll bar shows the graph moves; drag it, or the graph itself. */
-  .chart-scroll { cursor: grab; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-bottom: 4px; }
+  .chart-scroll { cursor: grab; }
   .chart-scroll.dragging { cursor: grabbing; }
-  .chart-scroll::-webkit-scrollbar { display: block; height: 8px; }
-  .chart-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-  .chart-scroll::-webkit-scrollbar-track { background: transparent; }
 }
 .flood-tag.beside-now { right: 96px; } /* clear of the Now button */
+
+/* --- Week: "Add tides to your calendar" --- */
+.cal-toggle { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 600; }
+.cal-toggle.on { color: var(--ink); }
+@media (max-width: 380px) { .cal-toggle-text { display: none; } }
+.cal-export { margin: 10px 0 12px; padding: 14px 16px; border-radius: 16px; background: var(--bg); display: flex; flex-direction: column; gap: 12px; }
+.cal-export-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-export h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--figures); font-size: 1.3rem; font-weight: 700; color: var(--ink); }
+.cal-export h3 .icon { color: var(--brand); }
+.cal-export-what { margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--ink); }
+.cal-export-fields { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-start; }
+.cal-field { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; font-size: 0.85rem; color: var(--muted); }
+.cal-field legend { padding: 0; margin-bottom: 6px; }
+.cal-field .check { color: var(--ink); min-height: 32px; }
+.cal-field .seg button { min-width: 48px; font-family: var(--figures); font-size: 1.05rem; }
+.cal-field select { min-height: 40px; padding: 0 10px; font: inherit; font-size: 16px; color: var(--ink); background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+.cal-download { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 12px; }
+.cal-done { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+.cal-export .small-print { margin: 0; line-height: 1.45; }
+@media print { .cal-export { display: none !important; } }
+
+/* --- Time scale under the tide graph: a chart's border scale with a sliding window --- */
+.chart-rail { flex: none; position: relative; margin-top: 2px; }
+.rail-track { position: relative; height: 28px; display: flex; align-items: center; touch-action: none; cursor: pointer; border-radius: 6px; }
+.rail-track:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.rail-scale { display: block; overflow: visible; }
+.rail-block { fill: var(--panel); }
+.rail-block.dark { fill: var(--ink); }
+.rail-frame { fill: none; stroke: var(--ink); stroke-width: 1; }
+.rail-now { stroke: var(--now); stroke-width: 2.5; stroke-linecap: round; }
+.rail-thumb {
+  position: absolute; left: 0; top: 0; height: 28px; box-sizing: border-box; will-change: transform;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  border: 2px solid var(--ink); border-radius: 6px;
+  background: color-mix(in srgb, var(--shallow) 50%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--panel) 70%, transparent), 0 2px 6px rgb(0 0 0 / 0.18);
+  cursor: grab; pointer-events: none;
+}
+.rail-track.dragging, .rail-track.dragging .rail-thumb { cursor: grabbing; }
+.rail-thumb i { width: 2px; height: 10px; border-radius: 1px; background: var(--ink); }
+.rail-days { position: relative; height: 16px; overflow: hidden; }
+.rail-days span {
+  position: absolute; top: 1px; padding-left: 4px; border-left: 1px solid var(--muted); line-height: 14px;
+  font-family: var(--figures); font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap;
+}
+@media print { .chart-rail { display: none; } }
+.chart-wide { align-content: flex-start; } /* keep the time scale right under the graph when the cell is taller */
