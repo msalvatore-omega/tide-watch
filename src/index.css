@@ -1629,3 +1629,15 @@ header h1 { order: 1; }
   header .station-name { font-size: 1.12rem; }
   h1 .home { font-size: 1.4rem; padding: 0 4px; margin-left: -4px; gap: 0.25em; }
 }
+
+/* --- Tide graph: movable with a mouse too --- */
+.chart-scroll { user-select: none; -webkit-user-select: none; }
+@media (hover: hover) and (pointer: fine) {
+  /* A thin visible scroll bar shows the graph moves; drag it, or the graph itself. */
+  .chart-scroll { cursor: grab; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-bottom: 4px; }
+  .chart-scroll.dragging { cursor: grabbing; }
+  .chart-scroll::-webkit-scrollbar { display: block; height: 8px; }
+  .chart-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .chart-scroll::-webkit-scrollbar-track { background: transparent; }
+}
+.flood-tag.beside-now { right: 96px; } /* clear of the Now button */

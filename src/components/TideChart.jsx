@@ -4,14 +4,15 @@ import { sunTimes } from '../astro.js'
 import { useMedia, ROOMY } from '../useMedia.js'
 
 const PAD = { top: 44, bottom: 50, left: 6, right: 14 }
-const PAST_H = 9
+const PAST_H = 24 // the graph reaches back a day: the gauge readings loaded for Now cover 26 hours
+const HOME_H = 9 // …but opens with 9 hours behind now; slide right to look further back
 const AXIS_W = 40 // the height scale down the left, which stays put while the curve scrolls
 const SCREEN_H = 33 // hours across one phone-width; wider screens show more, up to 60
 const FUTURE_H = 7 * 24
 
 /**
- * Tide from 9 hours ago to 7 days ahead, scrolled sideways (one screen is about 33
- * hours): the forecast (NOAA's exact 6-minute
+ * Tide from a day ago to 7 days ahead, scrolled sideways (one screen is about 33
+ * hours; it opens with now 9 hours in): the forecast (NOAA's exact 6-minute
  * predictions where loaded, else interpolated from highs/lows), with the gauge's
  * measured water drawn over it when the station has a gauge.
  */
@@ -28,6 +29,36 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
   const hoursShown = Math.min(60, Math.max(SCREEN_H, view / 20)) // about 20 px an hour at most
   const pxPerHour = (view - PAD.left - PAD.right) / hoursShown
   const width = Math.round(PAD.left + PAD.right + pxPerHour * (PAST_H + FUTURE_H))
+  // Where the graph opens: HOME_H hours before now at the left edge.
+  const homeLeft = Math.max(0, Math.round((PAST_H - HOME_H) * pxPerHour))
+  const placed = useRef(false)
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || placed.current || view < 80) return
+    el.scrollLeft = homeLeft
+    placed.current = true
+  }, [homeLeft, view])
+  // With a mouse there is no swipe: drag the graph sideways instead.
+  const drag = useRef(null)
+  const dragHandlers = {
+    onPointerDown: (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return
+      drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      e.currentTarget.classList.add('dragging')
+    },
+    onPointerMove: (e) => {
+      if (!drag.current) return
+      e.currentTarget.scrollLeft = drag.current.left - (e.clientX - drag.current.x)
+    },
+    onPointerUp: (e) => {
+      if (!drag.current) return
+      drag.current = null
+      e.currentTarget.classList.remove('dragging')
+    },
+  }
+  dragHandlers.onPointerCancel = dragHandlers.onPointerUp
+  const [behind, setBehind] = useState(false) // looking back before the opening view
 
   const start = now.getTime() - PAST_H * 3600e3
   const end = now.getTime() + FUTURE_H * 3600e3
@@ -123,10 +154,15 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
         className="chart-scroll"
         tabIndex={0}
         role="group"
-        aria-label={`Tide graph. Scroll sideways to see the next ${days} days.`}
-        onScroll={(e) => setAway(e.currentTarget.scrollLeft > view * 0.35)}
+        aria-label={`Tide graph. Scroll sideways to look back a day or ahead ${days} days.`}
+        onScroll={(e) => {
+          const off = e.currentTarget.scrollLeft - homeLeft
+          setAway(Math.abs(off) > view * 0.35)
+          setBehind(off < 0)
+        }}
+        {...dragHandlers}
       >
-      <svg width={width} height={HEIGHT} role="img" aria-label={`Height of tide, observed and predicted, from 9 hours ago to ${days} days ahead. Next: ${summary}.${sunSummary ? ` Then ${sunSummary}.` : ''}`}>
+      <svg width={width} height={HEIGHT} role="img" aria-label={`Height of tide, observed and predicted, from a day ago to ${days} days ahead. Next: ${summary}.${sunSummary ? ` Then ${sunSummary}.` : ''}`}>
         {nights.filter(([from, to]) => to > from).map(([from, to]) => (
           <rect key={from} x={x(from)} y={top} width={x(to) - x(from)} height={bottom - top} className="night-band" />
         ))}
@@ -175,7 +211,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
       </svg>
       </div>
       {offScale != null && (
-        <span className="flood-tag">Minor flood {ft(offScale)} ↑ off scale</span>
+        <span className={away ? 'flood-tag beside-now' : 'flood-tag'}>Minor flood {ft(offScale)} ↑ off scale</span>
       )}
       {floodLines.length > 0 && (
         <svg className="chart-over" width={view} height={HEIGHT} aria-hidden="true">
@@ -185,8 +221,8 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
         </svg>
       )}
       {away && (
-        <button type="button" className="chart-now" onClick={() => scroller.current?.scrollTo({ left: 0, behavior: 'smooth' })}>
-          ‹ Now
+        <button type="button" className="chart-now" onClick={() => scroller.current?.scrollTo({ left: homeLeft, behavior: 'smooth' })}>
+          {behind ? 'Now ›' : '‹ Now'}
         </button>
       )}
       <p className="legend-line" aria-hidden="true">

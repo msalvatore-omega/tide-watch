@@ -11,6 +11,16 @@
 
 export const CHANGELOG = [
   {
+    version: '3.6.0',
+    date: '2026-12-20',
+    title: 'Look back a whole day on the graph',
+    changes: [
+      { kind: 'new', text: 'The tide graph on the Now page now reaches back a full day, with the gauge\'s measured water the whole way, instead of only 9 hours. It still opens on the last 9 hours: slide it to the right to look further back, and press Now to return.' },
+      { kind: 'improved', text: 'On a computer you can drag the graph sideways with the mouse, and a thin scroll bar beneath it shows that it moves. Before, it could only be moved with a trackpad or the keyboard.' },
+      { kind: 'fixed', text: 'The Now button no longer covers the flood-stage note at the top of the graph.' },
+    ],
+  },
+  {
     version: '3.5.0',
     date: '2026-12-02',
     title: 'Light or dark, your choice',
