@@ -1684,3 +1684,19 @@ header h1 { order: 1; }
 }
 @media print { .chart-rail { display: none; } }
 .chart-wide { align-content: flex-start; } /* keep the time scale right under the graph when the cell is taller */
+.cal-subscribe { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); }
+.cal-subscribe h4, .cal-or { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.cal-sub-note { margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--ink); }
+.cal-sub-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.cal-sub-btn {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 12px; box-sizing: border-box;
+  border-radius: 12px; border: 1.5px solid var(--brand); color: var(--brand); background: var(--panel);
+  font-weight: 600; font-size: 0.9rem; text-align: center; text-decoration: none; line-height: 1.2;
+}
+.cal-sub-btn.primary { background: var(--brand); color: var(--on-brand); }
+.cal-sub-btn:hover { background: color-mix(in srgb, var(--brand) 10%, var(--panel)); }
+.cal-sub-btn.primary:hover { background: color-mix(in srgb, var(--brand) 85%, var(--ink)); }
+.cal-sub-link { display: flex; gap: 8px; }
+.cal-sub-link input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.cal-sub-link .secondary { min-height: 40px; padding: 0 14px; border-radius: 10px; }
+.cal-or { margin-top: 2px; }

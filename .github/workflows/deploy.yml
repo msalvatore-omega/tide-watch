@@ -1,10 +1,15 @@
-# Builds the site and publishes it to GitHub Pages on every push to main.
+# Builds the site and publishes it to GitHub Pages on every push to main, and again every
+# morning so the published tide calendars (calendars/<station>.ics) stay up to date.
 # One-time setup: repo Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# GitHub pauses scheduled runs after 60 days with no activity in the repository; it emails
+# the owner, and the Actions tab has an "Enable workflow" button to resume.
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 9 * * *' # daily, 04:17 in Baltimore (EST): fresh tide calendars before the day starts
   workflow_dispatch:
 
 permissions:
@@ -29,7 +34,12 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v5
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Build tide calendars
+        run: npm run calendars
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

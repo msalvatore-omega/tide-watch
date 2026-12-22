@@ -59,6 +59,14 @@ describe('tide calendar file', () => {
     expect(vevents(a.text).map((ev) => field(ev, 'UID'))).toEqual(vevents(b.text).map((ev) => field(ev, 'UID')))
   })
 
+  it('asks calendar apps to check a published feed for updates, and a download not to', () => {
+    expect(tidesToICS({ events, station, now: NOW, days: 2 }).text).not.toContain('REFRESH-INTERVAL')
+    const feed = unfold(tidesToICS({ events, station, now: NOW, days: 30, refreshHours: 12 }).text)
+    expect(feed).toContain('REFRESH-INTERVAL;VALUE=DURATION:PT12H')
+    expect(feed).toContain('X-PUBLISHED-TTL:PT12H')
+    expect(feed).toContain('Updated every day by Tidely')
+  })
+
   it('adds a reminder only when asked', () => {
     expect(tidesToICS({ events, station, now: NOW, days: 2 }).text).not.toContain('VALARM')
     const { text, count } = tidesToICS({ events, station, now: NOW, days: 2, reminderMinutes: 60 })

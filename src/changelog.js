@@ -11,6 +11,15 @@
 
 export const CHANGELOG = [
   {
+    version: '3.8.0',
+    date: '2026-12-22',
+    title: 'A tide calendar that keeps itself up to date',
+    changes: [
+      { kind: 'new', text: 'Subscribe to the tides at Baltimore in Outlook, Apple Calendar or Google Calendar, and they stay up to date by themselves: no more downloading again. On the Week page, tap Calendar, then the button for your calendar. It always holds the next 30 days of high and low water, rebuilt every morning with that day\'s sea temperature.' },
+      { kind: 'improved', text: 'The download option is still there for any station, for a one-off copy with your choice of days and reminders.' },
+    ],
+  },
+  {
     version: '3.7.0',
     date: '2026-12-20',
     title: 'Tides in your calendar, and a chart scale to steer by',

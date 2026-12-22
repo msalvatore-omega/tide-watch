@@ -26,7 +26,8 @@
   "overrides": [
     {
       "files": [
-        "server/test/**"
+        "server/test/**",
+        "scripts/**"
       ],
       "env": {
         "node": true

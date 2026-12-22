@@ -37,7 +37,8 @@ Every graphic carries a spoken description for screen readers.
 ringed); the full table is one tap away and is what prints. **Calendar** downloads
 the next 7, 14 or 30 days of high and/or low waters as a calendar file (.ics) for
 Outlook, Apple or Google Calendar, each with its height, daylight or dark, sunrise and
-sunset, the moon and the sea temperature, with an optional reminder.
+sunset, the moon and the sea temperature, with an optional reminder. For stations with a
+published feed (below) it also offers **Subscribe**, a calendar that keeps itself up to date.
 
 **Help**: a first-visit tour, a ? on every panel (how to read it, and its terms), tappable
 terms, and a glossary under ⓘ.
@@ -59,6 +60,22 @@ saved on the device, so predictions, and the Week tab work with no signal.
 `NOTIFICATIONS_ENABLED = true` in `src/config.js` to bring them back; background alerts
 also need the server (below) deployed.
 
+## Tide calendars that update themselves
+
+Every deploy, and every morning at 04:17 Baltimore time (`schedule` in
+`.github/workflows/deploy.yml`), `npm run calendars` writes `calendars/<station id>.ics`
+into the site for each station listed in `src/calendarFeeds.js`: the next 30 days of high
+and low water with the same details as the download, and that morning's sea temperature.
+Outlook, Apple Calendar and Google Calendar subscribe to the link and refresh it by
+themselves (Outlook every few hours, up to a day). If NOAA can't be reached, the copy
+already published is kept.
+
+- **Add a station:** put its NOAA id in `CALENDAR_FEEDS` in `src/calendarFeeds.js` and push.
+  The Calendar panel then offers Subscribe for it.
+- **Baltimore's feed:** `https://msalvatore-omega.github.io/tide-watch/calendars/8574680.ics`
+- GitHub pauses scheduled workflows after 60 days with no activity in the repository and
+  emails the owner; the Actions tab has an "Enable workflow" button to resume them.
+
 ## Version history
 
 The 🕘 button at the bottom of every page opens "What's new": every version of Tidely
@@ -76,7 +93,7 @@ npm run dev
 ```
 
 ```bash
-npm test        # 84 unit tests: tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, tide calendar, changelog
+npm test        # 85 unit tests: tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, tide calendar, changelog
 ```
 
 `npm run dev` also prints a Network URL you can open on a phone on the same Wi-Fi.

@@ -44,9 +44,10 @@ export const icsFile = (lines) => `${lines.map(icsFold).join('\r\n')}\r\n`
  *   waterTempFrom: where that reading comes from, when not the station itself
  *   flood: the station's flood levels, if known; largeRange: the size (ft) counted as large
  *   url: link back to the live tide for this station
+ *   refreshHours: for a published feed, how often calendar apps should check for updates
  * Returns { text, count }.
  */
-export function tidesToICS({ events, station, now = new Date(), days = 14, high = true, low = true, reminderMinutes = null, waterTemp = null, waterTempFrom = null, flood = null, largeRange = null, url = null }) {
+export function tidesToICS({ events, station, now = new Date(), days = 14, high = true, low = true, reminderMinutes = null, waterTemp = null, waterTempFrom = null, flood = null, largeRange = null, url = null, refreshHours = null }) {
   const name = `${station.name}${station.state ? `, ${station.state}` : ''}`
   const end = now.getTime() + days * DAY
   const hasSky = station.lat != null && station.lng != null
@@ -65,7 +66,8 @@ export function tidesToICS({ events, station, now = new Date(), days = 14, high 
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${icsText(`Tides · ${name}`)}`,
     `NAME:${icsText(`Tides · ${name}`)}`,
-    `X-WR-CALDESC:${icsText(`High and low water at ${name}, from NOAA predictions. Made by Tidely on ${made}.`)}`,
+    `X-WR-CALDESC:${icsText(`High and low water at ${name}, from NOAA predictions. ${refreshHours ? `Updated every day by Tidely; this copy made ${made}.` : `Made by Tidely on ${made}.`}`)}`,
+    ...(refreshHours ? [`REFRESH-INTERVAL;VALUE=DURATION:PT${refreshHours}H`, `X-PUBLISHED-TTL:PT${refreshHours}H`] : []),
   ]
   for (const e of list) {
     const i = events.indexOf(e)
