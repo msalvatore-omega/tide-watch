@@ -11,6 +11,14 @@
 
 export const CHANGELOG = [
   {
+    version: '3.9.0',
+    date: '2026-12-22',
+    title: 'Self-updating tide calendars for more stations',
+    changes: [
+      { kind: 'new', text: 'Annapolis, Tolchester Beach and Ocean City Inlet now have tide calendars that keep themselves up to date, as Baltimore does. Choose the station, then on the Week page tap Calendar and subscribe in Outlook, Apple Calendar or Google Calendar.' },
+    ],
+  },
+  {
     version: '3.8.0',
     date: '2026-12-22',
     title: 'A tide calendar that keeps itself up to date',

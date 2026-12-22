@@ -72,7 +72,8 @@ already published is kept.
 
 - **Add a station:** put its NOAA id in `CALENDAR_FEEDS` in `src/calendarFeeds.js` and push.
   The Calendar panel then offers Subscribe for it.
-- **Baltimore's feed:** `https://msalvatore-omega.github.io/tide-watch/calendars/8574680.ics`
+- **Published feeds** (`https://msalvatore-omega.github.io/tide-watch/calendars/<id>.ics`):
+  Baltimore `8574680`, Annapolis `8575512`, Tolchester Beach `8573364`, Ocean City Inlet `8570283`.
 - GitHub pauses scheduled workflows after 60 days with no activity in the repository and
   emails the owner; the Actions tab has an "Enable workflow" button to resume them.
 
