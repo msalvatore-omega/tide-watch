@@ -1,6 +1,6 @@
 // Live data hooks: 6-minute predictions + gauge readings, and gauge weather.
 import { useEffect, useRef, useState } from 'react'
-import { fetchSixMinute, fetchConditions, fetchLiveStations, fetchLevelNow, fetchNextTides, distanceMiles } from './noaa.js'
+import { fetchSixMinute, fetchConditions, fetchLiveStations, fetchLevelNow, fetchNextTides, fetchYesterday, distanceMiles } from './noaa.js'
 import { heightAt } from './tides.js'
 
 export { DEFAULT_SURGE_FT, SURGE_CHOICES, isSurge, liveNow, diffText, liveMood } from './surge.js'
@@ -40,6 +40,30 @@ function usePolling(key, load) {
 
 /** { predicted, observed } for the station, refreshed every 6 minutes. */
 export const useSixMinute = (stationId) => usePolling(stationId, fetchSixMinute)
+
+/**
+ * Yesterday's tides and readings for the Week page: undefined while loading, null if they
+ * could not be had. Asked once per station and day: the past does not change.
+ */
+export function useYesterday(stationId, today) {
+  const [state, setState] = useState(null)
+  const key = stationId ? `${stationId}:${today}` : null
+  useEffect(() => {
+    if (!key) return
+    let cancelled = false
+    fetchYesterday(stationId)
+      .then((data) => !cancelled && setState({ key, data }), () => !cancelled && setState({ key, data: null }))
+    return () => { cancelled = true }
+  }, [key, stationId])
+  return state?.key === key ? state.data : undefined
+}
+
+/** `older` in front of `newer` where it reaches further back (both sorted by time). */
+export function joinPast(older, newer) {
+  if (!older?.length) return newer
+  if (!newer?.length) return older
+  return [...older.filter((p) => p.time < newer[0].time), ...newer]
+}
 
 /** Wind / temperatures / pressure at a gauge, refreshed every 6 minutes. */
 export const useConditions = (gaugeId) => usePolling(gaugeId, fetchConditions)
@@ -114,7 +138,8 @@ export function useGaugeListed(station, wanted) {
       .catch(() => {})
     return () => { cancelled = true }
   }, [id, wanted])
-  return wanted && state?.id === id ? state.listed : null
+  // (before the station's details arrive there is no id, and nothing known about it)
+  return wanted && state && state.id === id ? state.listed : null
 }
 
 /** Whether the device has a network connection (updates live). */

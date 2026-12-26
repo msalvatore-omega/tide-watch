@@ -10,6 +10,7 @@ import { MoonDisc } from './Instruments.jsx'
 import CalendarExport from './CalendarExport.jsx'
 import WeekLook from './WeekLook.jsx'
 import { useWidth } from './useWidth.js'
+import { useYesterday, joinPast } from '../live.js'
 import { useMedia, DESKTOP } from '../useMedia.js'
 
 const STRIP_H = 88
@@ -18,16 +19,16 @@ const TOP = 32 // room for HW labels above the curve
 const BOTTOM = 30 // room for LW labels below it
 const DAY = 86400e3
 
-function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isToday, bigEnds, flood, STRIP_H, observed, predicted, before, after }) {
+function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isToday, isYesterday, look, setLook, bigEnds, flood, STRIP_H, observed, predicted, before, after }) {
   const start = Date.parse(`${day}T00:00:00Z`) - dayOffset
   const x = (t) => ((t - start) / DAY) * width
   const y = (h) => TOP + (1 - (h - lo) / (hi - lo || 1)) * (STRIP_H - TOP - BOTTOM)
   const pts = []
-  // NOAA's 6-minute forecast where it is loaded (today), easing into the curve drawn
+  // NOAA's 6-minute forecast where it is loaded (yesterday and today), easing into the curve drawn
   // through the highs and lows over its last two hours, as on the Now graph.
   const fineEnd = predicted?.length ? predicted.at(-1).time.getTime() : 0
   for (let t = start; t <= start + DAY; t += 20 * 60e3) {
-    const fine = isToday ? seriesAt(predicted, t) : null
+    const fine = isToday || isYesterday ? seriesAt(predicted, t) : null
     const coarse = heightAt(events, new Date(t))
     const w = fine == null ? 0 : coarse == null ? 1 : Math.min(1, (fineEnd - t) / 7200e3)
     const h = fine == null ? coarse : w * fine + (1 - w) * (coarse ?? 0)
@@ -66,11 +67,11 @@ function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isTod
       })}
     </svg>
   )
-  if (!isToday) return strip
+  if (!isToday && !isYesterday) return strip
   return (
     <>
       {strip}
-      <WeekLook start={start} now={now} width={width} height={STRIP_H} x={x} y={y} events={events} observed={observed} predicted={predicted} offsetMs={dayOffset} before={before} after={after} />
+      <WeekLook start={start} end={isYesterday ? start + DAY : now.getTime()} yesterday={isYesterday} at={look != null && look >= start && look < start + DAY ? look : null} setAt={setLook} width={width} height={STRIP_H} x={x} y={y} events={events} observed={observed} predicted={predicted} offsetMs={dayOffset} before={before} after={after} />
     </>
   )
 }
@@ -108,7 +109,7 @@ function DaySummary({ list, sun, dayOffset, bigEnds, flood }) {
   )
 }
 
-export default function WeekTable({ events, now, offsetMs, station, alerts, flood, observed = null, predicted = null, largeRange, waterTemp, waterTempFrom }) {
+export default function WeekTable({ events: loaded, now, offsetMs, station, alerts, flood, observed: recent = null, predicted: recentPredicted = null, largeRange, waterTemp, waterTempFrom }) {
   const [view, setView] = useState('chart')
   const [calendar, setCalendar] = useState(false)
   const wide = useMedia(DESKTOP)
@@ -117,10 +118,18 @@ export default function WeekTable({ events, now, offsetMs, station, alerts, floo
   // Seven calendar days from today (calendar arithmetic, so a clock change can't skip or repeat a day).
   const days = []
   for (let i = 0; i < 7; i++) days.push(new Date(Date.parse(`${today}T12:00:00Z`) + i * 86400e3).toISOString().slice(0, 10))
+  // Yesterday goes above, for looking back over a full day. It needs older tides and
+  // readings than the rest of the app loads; if they can't be had, the row is left out.
+  const [look, setLook] = useState(null) // the moment looked back at (ms): one card at a time
+  const past = useYesterday(station?.id, today)
+  const events = joinPast(past?.events, loaded)
+  const observed = recent ? joinPast(past?.observed, recent) : recent
+  const predicted = joinPast(past?.predicted, recentPredicted)
+  const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86400e3).toISOString().slice(0, 10)
   // Highs/lows that end an unusually large range.
   const bigEnds = new Set((alerts ?? []).map((a) => a.to.time.getTime()))
 
-  const rows = days.map((day) => {
+  const stripRows = (past === null ? days : [yesterday, ...days]).map((day) => {
     const dayOffset = offsetAt(events, Date.parse(`${day}T12:00:00Z`) - offsetMs) // that day's offset (DST-aware)
     const noonUtc = new Date(Date.parse(`${day}T12:00:00Z`) - dayOffset)
     return {
@@ -131,11 +140,12 @@ export default function WeekTable({ events, now, offsetMs, station, alerts, floo
       moon: moonPhase(noonUtc),
     }
   })
-  const heights = rows.flatMap((r) => r.list.map((e) => e.height))
+  const rows = stripRows.filter((r) => r.day !== yesterday) // the table and the print-out look ahead only
+  const heights = stripRows.flatMap((r) => r.list.map((e) => e.height))
   const lo = Math.min(...heights)
   const hi = Math.max(...heights)
   const hours = isClock24() ? ['00', '06', '12', '18', '24'] : ['12a', '6a', '12p', '6p', '12a']
-  const anyFlood = rows.some((r) => r.list.some((e) => floodStage(e.height, flood)))
+  const anyFlood = stripRows.some((r) => r.list.some((e) => floodStage(e.height, flood)))
 
   return (
     <section className="panel week">
@@ -160,20 +170,20 @@ export default function WeekTable({ events, now, offsetMs, station, alerts, floo
       <div className={view === 'chart' ? 'week-strips' : 'week-strips hidden'}>
         <div className="strip-row axis" aria-hidden="true">
           <div className="strip-day" />
-          <div className="strip-axis">{hours.map((h, i) => <span key={i}>{h}</span>)}</div>
+          <div className="strip-axis" ref={ref}>{hours.map((h, i) => <span key={i}>{h}</span>)}</div>
           {wide && <div className="strip-sum-head">The day</div>}
           {!wide && <div className="strip-range head">range</div>}
         </div>
-        {rows.map((r, i) => (
-          <div key={r.day} className={`strip-row${r.day === today ? ' today' : ''}${r.list.some((e) => floodStage(e.height, flood)) ? ' flood' : ''}`}>
+        {stripRows.map((r) => (
+          <div key={r.day} className={`strip-row${r.day === today ? ' today' : r.day === yesterday ? ' yesterday' : ''}${r.list.some((e) => floodStage(e.height, flood)) ? ' flood' : ''}`}>
             <div className="strip-day">
               <strong>{formatDay(r.day).split(',')[0]}</strong>
               <span>{Number(r.day.slice(8))}</span>
               <MoonDisc moon={r.moon} size={wide ? 22 : 16} south={station?.lat < 0} />
               {wide && <small className="strip-moon">{r.moon.name}</small>}
             </div>
-            <div className="strip-plot" ref={i === 0 ? ref : undefined}>
-              {width > 0 && <DayStrip {...r} events={events} width={width} lo={lo} hi={hi} now={now} isToday={r.day === today} bigEnds={bigEnds} flood={flood} STRIP_H={wide ? STRIP_H_WIDE : STRIP_H} observed={observed} predicted={predicted} before={wide ? 92 : 34} after={wide ? 290 : 36} />}
+            <div className="strip-plot">
+              {width > 0 && <DayStrip {...r} events={events} width={width} lo={lo} hi={hi} now={now} isToday={r.day === today} isYesterday={r.day === yesterday} look={look} setLook={setLook} bigEnds={bigEnds} flood={flood} STRIP_H={wide ? STRIP_H_WIDE : STRIP_H} observed={observed} predicted={predicted} before={wide ? 92 : 34} after={wide ? 290 : 36} />}
             </div>
             {wide && <DaySummary {...r} bigEnds={bigEnds} flood={flood} />}
             {!wide && r.list.length > 1 && (() => {

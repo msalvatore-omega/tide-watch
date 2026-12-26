@@ -1772,8 +1772,9 @@ header h1 { order: 1; }
 .conditions .cond-tile:nth-child(1):nth-last-child(n+3) { grid-column: 1 / -1; }
 
 /* ---------- Look back on the Week page ---------- */
-.strip-row.today .strip-plot { position: relative; }
+.strip-row.today .strip-plot, .strip-row.yesterday .strip-plot { position: relative; }
 .week-look { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
+.week-look.open { z-index: 5; } /* its card may lie over the next day's handle */
 .week-look > .look-grip, .week-look > .look-card { pointer-events: auto; }
 .look-over { position: absolute; left: 0; top: 0; overflow: visible; }
 .look-grip.small .look-knob { width: 22px; height: 22px; margin-left: -11px; top: 1px; font-size: 15px; }
@@ -1790,3 +1791,4 @@ header h1 { order: 1; }
   .wind-speed small { font-size: 1.05rem; }
   .wind-name { display: none; }
 }
+.strip-row.yesterday .strip-day { color: var(--muted); }

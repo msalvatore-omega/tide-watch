@@ -33,11 +33,11 @@ async function getJson(url) {
  * local time (so times are shown the way locals read them, wherever the viewer is).
  * (31 days covers a full spring/neap cycle, the baseline for swing alerts.)
  */
-export async function fetchHiLo(stationId) {
-  const begin = new Date(Date.now() - 24 * 3600e3)
+export async function fetchHiLo(stationId, { backHours = 24, range = 744 } = {}) {
+  const begin = new Date(Date.now() - backHours * 3600e3)
   const base =
     `${DATA_API}?product=predictions&interval=hilo&datum=MLLW&units=english&format=json` +
-    `&station=${encodeURIComponent(stationId)}&begin_date=${ymdUTC(begin)}&range=744&application=${APP_NAME}`
+    `&station=${encodeURIComponent(stationId)}&begin_date=${ymdUTC(begin)}&range=${range}&application=${APP_NAME}`
 
   const [gmt, local] = await Promise.all([
     getJson(`${base}&time_zone=gmt`),
@@ -211,13 +211,13 @@ const sixMinBegin = (hoursAgo) => {
  * ahead, plus measured gauge readings for the last 26 hours. Either is [] when the
  * station doesn't publish it (no gauge, or a highs/lows-only station).
  */
-export async function fetchSixMinute(stationId) {
+export async function fetchSixMinute(stationId, { back = 26, ahead = 26 } = {}) {
   const common =
     `${DATA_API}?datum=MLLW&units=english&time_zone=gmt&format=json` +
-    `&station=${encodeURIComponent(stationId)}&begin_date=${sixMinBegin(26)}&application=${APP_NAME}`
+    `&station=${encodeURIComponent(stationId)}&begin_date=${sixMinBegin(back)}&application=${APP_NAME}`
   const [pred, obs] = await Promise.allSettled([
-    getJson(`${common}&product=predictions&range=52`),
-    getJson(`${common}&product=water_level&range=27`),
+    getJson(`${common}&product=predictions&range=${back + ahead}`),
+    getJson(`${common}&product=water_level&range=${back + 1}`),
   ])
   // Smaller ("subordinate") stations publish only highs/lows, not 6-minute values,
   // and most have no gauge: treat "no data" as empty rather than an error.
@@ -230,6 +230,19 @@ export async function fetchSixMinute(stationId) {
     predicted: pred.status === 'fulfilled' ? toPoints(pred.value.predictions) : [],
     observed: obs.status === 'fulfilled' ? toPoints(obs.value.data) : [],
   }
+}
+
+/**
+ * For the Week page's "yesterday" row: tides, 6-minute predictions and gauge readings
+ * reaching back past the station's last midnight but one (at most 49 hours ago, on the
+ * day the clocks go back).
+ */
+export async function fetchYesterday(stationId) {
+  const [events, six] = await Promise.all([
+    fetchHiLo(stationId, { backHours: 72, range: 120 }),
+    fetchSixMinute(stationId, { back: 50, ahead: 1 }),
+  ])
+  return { events, ...six }
 }
 
 /**

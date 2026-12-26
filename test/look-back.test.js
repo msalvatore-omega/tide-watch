@@ -1,6 +1,7 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { lookAt, clampLook, lookText, lookKey, LOOK_SNAP } from '../src/components/LookCard.jsx'
 import { setMetric } from '../src/tides.js'
+import { joinPast } from '../src/live.js'
 
 const T = Date.parse('2026-12-25T13:00:00Z')
 const at = (min, height) => ({ time: new Date(T + min * 60e3), height })
@@ -38,5 +39,39 @@ describe('look back', () => {
     expect(lookKey({ key: 'Home' })).toBe(-Infinity)
     expect(lookKey({ key: 'Escape' })).toBe('now')
     expect(lookKey({ key: 'a' })).toBeNull()
+  })
+})
+
+describe('yesterday on the Week page', () => {
+  it('puts older readings in front without repeating any', () => {
+    const older = [at(-12, 0.8), at(-6, 0.9), at(0, 9), at(6, 9)]
+    expect(joinPast(older, observed)).toEqual([at(-12, 0.8), at(-6, 0.9), ...observed])
+    expect(joinPast(undefined, observed)).toBe(observed)
+    expect(joinPast(older, [])).toBe(older)
+  })
+  it('asks NOAA far enough back to reach yesterday\'s midnight', async () => {
+    const urls = []
+    vi.stubGlobal('fetch', vi.fn(async (u) => {
+      urls.push(decodeURIComponent(u))
+      const rows = [{ t: '2026-12-24 00:00', v: '1.0', type: 'H' }, { t: '2026-12-24 06:00', v: '0.0', type: 'L' }]
+      return { status: 200, json: async () => ({ predictions: rows, data: rows }) }
+    }))
+    vi.useFakeTimers({ now: Date.parse('2026-12-26T04:59:00Z') }) // 23:59 on Christmas Day in Baltimore
+    try {
+      const { fetchYesterday } = await import('../src/noaa.js')
+      await fetchYesterday('8574680')
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+    const yesterdayMidnight = Date.parse('2026-12-24T05:00:00Z')
+    const begins = (re) => urls.filter((u) => re.test(u)).map((u) => {
+      const [, d, hm] = u.match(/begin_date=(\d{8})(?: (\d\d:\d\d))?/)
+      return Date.parse(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T${hm ?? '00:00'}:00Z`)
+    })
+    expect(begins(/water_level/)).toHaveLength(1)
+    for (const b of begins(/water_level|product=predictions/)) expect(b).toBeLessThan(yesterdayMidnight)
+    // a tide before midnight is needed to draw the curve from midnight on
+    for (const b of begins(/interval=hilo/)) expect(b).toBeLessThan(yesterdayMidnight - 7 * 3600e3)
   })
 })

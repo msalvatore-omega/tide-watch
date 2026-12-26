@@ -89,7 +89,7 @@ export const EXPLAIN = {
   week: {
     title: 'The week',
     how: [
-      'Each row is one day from midnight to midnight, with the tide drawn as a curve. Light shading is night. Today\'s row is tinted, with an orange line at now. Drag the round handle on that line back through today to compare the height the gauge observed with the height predicted; tap × to come back to now.',
+      'Each row is one day from midnight to midnight, with the tide drawn as a curve. Light shading is night. Today\'s row is tinted, with an orange line at now. Yesterday is the row above it. Drag the round handle on the now line back through today, or the one at the end of yesterday back through that day, to compare the height the gauge observed with the height predicted; a red arrow instead of a red dot means the water stood above or below the scale of the row. Tap × to close.',
       'Filled dots are high water and open dots low water, with the time above and the height below. An orange ring marks the end of an unusually large range. On a phone, the figure on the right is the day\'s range, the difference between its highest and lowest water, with a bar to compare the days.',
     ],
     terms: ['high water', 'low water', 'tidal range', 'chart datum'],

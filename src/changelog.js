@@ -11,6 +11,15 @@
 
 export const CHANGELOG = [
   {
+    version: '3.12.0',
+    date: '2026-12-26',
+    title: 'Yesterday on the Week page',
+    changes: [
+      { kind: 'new', text: 'The Week page now has yesterday as a row above today, with its own round handle at the end of the day. Drag it back to compare the height observed with the height predicted at any time yesterday, right back to midnight.' },
+      { kind: 'fixed', text: 'Stations without a tide gauge, such as Havre de Grace, could fail to open with "Something went wrong". They open normally again.' },
+    ],
+  },
+  {
     version: '3.11.0',
     date: '2026-12-26',
     title: 'Wind at the top, and look back on the Week page',

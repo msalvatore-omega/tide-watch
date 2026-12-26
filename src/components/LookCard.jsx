@@ -22,8 +22,8 @@ export function clampLook(t, earliest, now) {
 }
 
 /** The same as a sentence, for screen readers. */
-export function lookText(look, when) {
-  if (!look) return 'Now. Drag back to compare what the gauge measured with what was predicted.'
+export function lookText(look, when, rest = 'Now') {
+  if (!look) return `${rest}. Drag back to compare what the gauge measured with what was predicted.`
   return `${when}: ${look.obs != null ? `observed ${ft(look.obs)}, ` : 'no gauge reading, '}predicted ${look.pred != null ? ft(look.pred) : 'unknown'}${look.diff != null ? `, ${diffText(look.diff)}` : ''}`
 }
 
@@ -35,14 +35,14 @@ export function lookKey(e) {
   return { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step, PageUp: -60, PageDown: 60 }[e.key] ?? null
 }
 
-export default function LookCard({ look, when, style, hasGauge, onClose }) {
+export default function LookCard({ look, when, style, hasGauge, onClose, closeLabel = 'Back to now' }) {
   return (
     <div className="look-card" style={{ width: CARD_W, ...style }} onPointerDown={(e) => e.stopPropagation()}>
       <div className="look-when">{when}</div>
       <div className="look-row obs"><i aria-hidden="true">●</i> Observed <b>{look.obs != null ? ft(look.obs) : '—'}</b></div>
       <div className="look-row pred"><i aria-hidden="true">○</i> Predicted <b>{look.pred != null ? ft(look.pred) : '—'}</b></div>
       <div className="look-diff">{look.diff != null ? diffText(look.diff).replace(/^\w/, (c) => c.toUpperCase()) : hasGauge ? 'No gauge reading then' : 'No tide gauge here'}</div>
-      <button type="button" className="look-close" onClick={onClose} aria-label="Back to now">×</button>
+      <button type="button" className="look-close" onClick={onClose} aria-label={closeLabel}>×</button>
     </div>
   )
 }
