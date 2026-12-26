@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { heightAt, seriesAt, offsetAt, formatStationTime, formatAtStation, ft, hNum, hUnit, isMetric } from '../tides.js'
 import { sunTimes } from '../astro.js'
 import { useMedia, ROOMY } from '../useMedia.js'
+import { diffText } from '../surge.js'
 
 const PAD = { top: 44, bottom: 50, left: 6, right: 14 }
 const PAST_H = 24 // the graph reaches back a day: the gauge readings loaded for Now cover 26 hours
@@ -10,6 +11,9 @@ const AXIS_W = 40 // the height scale down the left, which stays put while the c
 const SCREEN_H = 33 // hours across one phone-width; wider screens show more, up to 60
 const FUTURE_H = 7 * 24
 const RAIL_GAP = 14 // the time scale under the graph stops this short of the right edge
+const SNAP = 6 * 60e3 // the look-back marker moves in 6-minute steps, the gauge's own
+const CARD_W = 184 // the look-back card (index.css .look-card)
+const CARD_H = 112
 
 /**
  * Tide from a day ago to 7 days ahead, scrolled sideways (one screen is about 33
@@ -60,6 +64,12 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
   }
   dragHandlers.onPointerCancel = dragHandlers.onPointerUp
   const [behind, setBehind] = useState(false) // looking back before the opening view
+  // Look back: the now line can be pulled back through the past day to compare what the
+  // gauge measured with what was predicted. `scrub` is that moment (ms), or null at now.
+  const [scrub, setScrub] = useState(null)
+  const [scrubbing, setScrubbing] = useState(false)
+  const pending = useRef(null) // the latest pointer position, applied once a frame
+  const [scrollX, setScrollX] = useState(null) // where the graph is scrolled, while the card is open
 
   const start = now.getTime() - PAST_H * 3600e3
   const end = now.getTime() + FUTURE_H * 3600e3
@@ -194,6 +204,94 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
   }
   const markLabel = (v) => hNum(Math.abs(v) < 1e-9 ? 0 : v).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1')
 
+  // ----- Look back -----
+  const nowMs = now.getTime()
+  const earliest = Math.max(start, measured.length ? measured[0][0] : start)
+  const clampScrub = (t) => {
+    const snapped = Math.round(t / SNAP) * SNAP
+    if (snapped >= nowMs - SNAP / 2) return null // back at now
+    return Math.max(Math.ceil(earliest / SNAP) * SNAP, snapped)
+  }
+  const predAt = (t) => seriesAt(predicted, t) ?? heightAt(events, new Date(t))
+  const obsAt = (t) => (observed?.length ? seriesAt(observed, t) : null)
+  const at = scrub ?? nowMs
+  const scrubX = x(at)
+  const look = scrub == null ? null : { t: scrub, obs: obsAt(scrub), pred: predAt(scrub) }
+  if (look) look.diff = look.obs != null && look.pred != null ? look.obs - look.pred : null
+  const lookWhen = (t) => formatAtStation(new Date(t), offsetAt(events, t), { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+  const lookText = look
+    ? `${lookWhen(look.t)}: ${look.obs != null ? `observed ${ft(look.obs)}, ` : 'no gauge reading, '}predicted ${look.pred != null ? ft(look.pred) : 'unknown'}${look.diff != null ? `, ${diffText(look.diff)}` : ''}`
+    : `Now. Drag back to compare what the gauge measured with what was predicted.`
+  // Pointer: where on the graph, as a time. Near the left edge the graph scrolls back too.
+  const fromPointer = (clientX) => {
+    const el = scroller.current
+    if (!el) return
+    const box = el.getBoundingClientRect()
+    const raw = clientX - box.left
+    if (raw < 24) el.scrollLeft -= 4
+    else if (raw > box.width - 24) el.scrollLeft += 4
+    const rel = Math.min(box.width - 10, Math.max(10, raw)) // the marker stays in view
+    setScrollX(el.scrollLeft)
+    setScrub(clampScrub(timeAt(el.scrollLeft + rel)))
+  }
+  const gripHandlers = {
+    onPointerDown: (e) => {
+      if (e.button > 0) return
+      e.stopPropagation() // not a drag of the whole graph
+      e.preventDefault()
+      e.currentTarget.setPointerCapture(e.pointerId)
+      setScrubbing(true)
+    },
+    onPointerMove: (e) => {
+      if (!scrubbing) return
+      e.stopPropagation()
+      const first = pending.current == null
+      pending.current = e.clientX
+      if (first) {
+        requestAnimationFrame(() => {
+          const cx = pending.current
+          pending.current = null
+          if (cx != null) fromPointer(cx)
+        })
+      }
+    },
+    onPointerUp: (e) => {
+      e.stopPropagation()
+      setScrubbing(false)
+    },
+    onKeyDown: (e) => {
+      const base = scrub ?? nowMs
+      const stepMin = e.shiftKey ? 60 : 6
+      const move = { ArrowLeft: -stepMin, ArrowDown: -stepMin, ArrowRight: stepMin, ArrowUp: stepMin, PageUp: -60, PageDown: 60 }[e.key]
+      if (move != null) setScrub(clampScrub(base + move * 60e3))
+      else if (e.key === 'Home') setScrub(clampScrub(earliest))
+      else if (e.key === 'End' || e.key === 'Escape') setScrub(null)
+      else return
+      e.preventDefault()
+    },
+  }
+  gripHandlers.onPointerCancel = gripHandlers.onPointerUp
+  // The card is drawn over the whole chart (not clipped by the scrolling part): beside the
+  // marker where there is room, else over it, above or below whichever part keeps both dots clear.
+  const inView = scrubX - (scrollX ?? scroller.current?.scrollLeft ?? homeLeft)
+  let card = null
+  if (look && inView >= 0 && inView <= view) {
+    const mx = AXIS_W + inView
+    const roomLeft = mx - 20 - CARD_W >= 0
+    const roomRight = mx + 20 + CARD_W <= full
+    let left
+    let cardTop = 30
+    if (roomLeft && (!roomRight || inView > view / 2)) left = mx - 20 - CARD_W
+    else if (roomRight) left = mx + 20
+    else {
+      left = Math.min(full - CARD_W, Math.max(0, mx - CARD_W / 2))
+      const dots = [look.obs, look.pred].filter((v) => v != null).map(y)
+      if (dots.length && Math.min(...dots) < cardTop + CARD_H + 8) cardTop = Math.max(cardTop, Math.max(...dots) + 12)
+      if (cardTop + CARD_H > HEIGHT) cardTop = 30 // no clear space: keep it at the top
+    }
+    card = { left, top: cardTop }
+  }
+
   return (
     <div ref={ref} className="chart chart-wide">
       <svg className="chart-axis" width={AXIS_W} height={HEIGHT} aria-hidden="true">
@@ -213,9 +311,11 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
           setAway(Math.abs(off) > view * 0.35)
           setBehind(off < 0)
           moveThumb(e.currentTarget.scrollLeft)
+          if (scrub != null) setScrollX(e.currentTarget.scrollLeft)
         }}
         {...dragHandlers}
       >
+      <div className="chart-canvas" style={{ width, height: HEIGHT }}>
       <svg width={width} height={HEIGHT} role="img" aria-label={`Height of tide, observed and predicted, from a day ago to ${days} days ahead. Next: ${summary}.${sunSummary ? ` Then ${sunSummary}.` : ''}`}>
         {nights.filter(([from, to]) => to > from).map(([from, to]) => (
           <rect key={from} x={x(from)} y={top} width={x(to) - x(from)} height={bottom - top} className="night-band" />
@@ -262,8 +362,40 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
         {latest && <circle cx={x(latest[0])} cy={y(latest[1])} r="6" className="now-dot" strokeWidth="2.5" />}
         {!latest && forecastNow != null && <circle cx={nowX} cy={y(forecastNow)} r="6" className="now-dot" strokeWidth="2.5" />}
         <text x={nowX} y={14} textAnchor="middle" className="evt now">NOW</text>
+        {look && (
+          <g className="look" aria-hidden="true">
+            <line x1={scrubX} x2={scrubX} y1={22} y2={bottom} className="look-line" />
+            {look.pred != null && <circle cx={scrubX} cy={y(look.pred)} r="5" className="look-pred" strokeWidth="2.5" />}
+            {look.obs != null && <circle cx={scrubX} cy={y(look.obs)} r="5.5" className="look-obs" strokeWidth="2" />}
+          </g>
+        )}
       </svg>
+      {/* The handle: on the now line until pulled back, then on the look-back marker. */}
+      <div
+        className={`look-grip${scrubbing ? ' active' : ''}${look ? ' out' : ''}`}
+        style={{ left: scrubX, top: 20, height: Math.max(40, bottom - 20) }}
+        role="slider"
+        tabIndex={0}
+        aria-label="Look back: drag the now line back to compare what the gauge measured with what was predicted"
+        aria-valuemin={Math.round(earliest)}
+        aria-valuemax={nowMs}
+        aria-valuenow={Math.round(at)}
+        aria-valuetext={lookText}
+        {...gripHandlers}
+      >
+        <span className="look-knob" aria-hidden="true">‹</span>
       </div>
+      </div>
+      </div>
+      {card && (
+        <div className="look-card" style={{ left: card.left, top: card.top, width: CARD_W }} onPointerDown={(e) => e.stopPropagation()}>
+          <div className="look-when">{lookWhen(look.t)}</div>
+          <div className="look-row obs"><i aria-hidden="true">●</i> Observed <b>{look.obs != null ? ft(look.obs) : '—'}</b></div>
+          <div className="look-row pred"><i aria-hidden="true">○</i> Predicted <b>{look.pred != null ? ft(look.pred) : '—'}</b></div>
+          <div className="look-diff">{look.diff != null ? diffText(look.diff).replace(/^\w/, (c) => c.toUpperCase()) : observed?.length ? 'No gauge reading then' : 'No tide gauge here'}</div>
+          <button type="button" className="look-close" onClick={() => setScrub(null)} aria-label="Back to now">×</button>
+        </div>
+      )}
       {offScale != null && (
         <span className={away ? 'flood-tag beside-now' : 'flood-tag'}>Minor flood {ft(offScale)} ↑ off scale</span>
       )}

@@ -1700,3 +1700,41 @@ header h1 { order: 1; }
 .cal-sub-link input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
 .cal-sub-link .secondary { min-height: 40px; padding: 0 14px; border-radius: 10px; }
 .cal-or { margin-top: 2px; }
+
+/* ---------- Look back: drag the now line to compare observed with predicted ---------- */
+.chart-canvas { position: relative; }
+.look-grip {
+  position: absolute; width: 36px; margin-left: -18px; z-index: 3;
+  touch-action: none; cursor: ew-resize; outline: none;
+}
+.look-knob {
+  position: absolute; top: 2px; left: 50%; width: 26px; height: 26px; margin-left: -13px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--now); color: #fff; font-size: 18px; font-weight: 700; line-height: 1;
+  box-shadow: 0 0 0 3px var(--panel), 0 1px 4px rgb(0 0 0 / 0.25);
+  transition: transform 0.12s;
+}
+.look-grip.out .look-knob { background: var(--ink); color: var(--panel); }
+.look-grip.active .look-knob { transform: scale(1.15); }
+.look-grip:focus-visible .look-knob { outline: 3px solid var(--brand); outline-offset: 3px; }
+.chart .look-line { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: 0.7; }
+.chart .look-obs { fill: var(--observed); stroke: var(--panel); }
+.chart .look-pred { fill: var(--panel); stroke: var(--predicted); }
+.look-card {
+  position: absolute; z-index: 4; box-sizing: border-box; min-height: 104px;
+  padding: 8px 30px 9px 12px; border-radius: 12px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgb(10 30 50 / 0.18); font-size: 0.85rem; line-height: 1.35;
+}
+.look-when { font-family: var(--figures); font-weight: 700; font-size: 1.05rem; margin-bottom: 2px; }
+.look-row { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.look-row b { margin-left: auto; padding-left: 12px; font-family: var(--figures); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.look-row.obs i { color: var(--observed); font-style: normal; }
+.look-row.pred i { color: var(--predicted); font-style: normal; }
+.look-diff { margin-top: 3px; padding-top: 4px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.look-close {
+  position: absolute; top: 3px; right: 3px; width: 28px; height: 28px; min-height: 28px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; cursor: pointer;
+}
+.look-close:hover, .look-close:focus-visible { background: var(--chip); color: var(--ink); }
+:where([data-theme="dark"]) .look-card { box-shadow: 0 4px 16px rgb(0 0 0 / 0.5); }

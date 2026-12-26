@@ -11,6 +11,14 @@
 
 export const CHANGELOG = [
   {
+    version: '3.10.0',
+    date: '2026-12-26',
+    title: 'Look back along the graph',
+    changes: [
+      { kind: 'new', text: 'The now line on the tide graph has a round handle at the top. Drag it back through the past day and a card shows, for that moment, the height the gauge measured, the height that was predicted, and how far above or below the prediction the water was. Tap × to come back to now.' },
+    ],
+  },
+  {
     version: '3.9.0',
     date: '2026-12-22',
     title: 'Self-updating tide calendars for more stations',
