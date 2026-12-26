@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { heightAt, seriesAt, gaugeRuns, runsPath, offsetAt, formatStationTime, formatAtStation, ft, hNum, hUnit, isMetric } from '../tides.js'
+import { heightAt, seriesAt, gaugeRuns, runsPath, clearLabel, isClock24, offsetAt, formatStationTime, formatAtStation, ft, hNum, hUnit, isMetric } from '../tides.js'
 import { sunTimes } from '../astro.js'
 import { useMedia, ROOMY } from '../useMedia.js'
 import LookCard, { lookAt, lookText, lookKey, clampLook, CARD_W, CARD_H } from './LookCard.jsx'
@@ -60,6 +60,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
     },
   }
   dragHandlers.onPointerCancel = dragHandlers.onPointerUp
+  const [nowRight, setNowRight] = useState(false) // now is in the right half: the flood stage is named on the left
   const [behind, setBehind] = useState(false) // looking back before the opening view
   // Look back: the now line can be pulled back through the past day to compare what the
   // gauge measured with what was predicted. `scrub` is that moment (ms), or null at now.
@@ -156,6 +157,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
   const line = toPath(samples)
   const nowX = x(now.getTime())
   const latest = measured.at(-1)
+  const runs = gaugeRuns(observed, start)
   const forecastNow = seriesAt(predicted, now.getTime()) ?? heightAt(events, now)
 
   // Hour ticks every 6 hours, on the station's clock.
@@ -257,6 +259,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
   // The card is drawn over the whole chart (not clipped by the scrolling part): beside the
   // marker where there is room, else over it, above or below whichever part keeps both dots clear.
   const inView = scrubX - (scrollX ?? scroller.current?.scrollLeft ?? homeLeft)
+  const floodLeft = look ? inView > view / 2 : nowRight
   let card = null
   if (look && inView >= 0 && inView <= view) {
     const mx = AXIS_W + inView
@@ -293,6 +296,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
           const off = e.currentTarget.scrollLeft - homeLeft
           setAway(Math.abs(off) > view * 0.35)
           setBehind(off < 0)
+          setNowRight(nowX - e.currentTarget.scrollLeft > view / 2)
           moveThumb(e.currentTarget.scrollLeft)
           if (scrub != null) setScrollX(e.currentTarget.scrollLeft)
         }}
@@ -322,19 +326,26 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
         ))}
         <path d={toArea(samples, line)} className="area-forecast" />
         <path d={line} fill="none" className="line-forecast" strokeWidth="2" strokeDasharray={measured.length ? '5 4' : undefined} />
-        {measured.length > 1 && <path d={runsPath(gaugeRuns(observed, start), x, y)} fill="none" className="line-observed" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
+        {measured.length > 1 && <path d={runsPath(runs, x, y)} fill="none" className="line-observed" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
         {shown.map((e) => {
           const ex = x(e.time)
-          const anchor = ex < 34 ? 'start' : ex > width - 50 ? 'end' : 'middle'
           const ey = y(e.height)
           const above = e.type === 'H'
+          // Labels keep clear of the red line (moved above or below it) and of the now line (moved to one side).
+          const half = isClock24() ? 20 : 28
+          const dy = clearLabel(runs, x, y, { cx: ex, half, top: above ? ey - 31 : ey + 6, bottom: above ? ey - 4 : ey + 33, up: above })
+          const gap = above && ey + dy < 80 ? 18 : 7 // the handle at the top of the now line is wider than the line
+          const byNow = Math.abs(ex - nowX) < half + gap
+          const side = ex >= nowX ? 1 : -1
+          const lx = byNow ? nowX + side * gap : ex
+          const anchor = byNow ? (side > 0 ? 'start' : 'end') : ex < 34 ? 'start' : ex > width - 50 ? 'end' : 'middle'
           return (
             <g key={e.time.getTime()}>
               <circle cx={ex} cy={ey} r="4.5" className={above ? 'dot-high' : 'dot-low'} strokeWidth="2" />
-              <text x={ex} y={above ? ey - 18 : ey + 18} textAnchor={anchor} className="evt">
+              <text x={lx} y={(above ? ey - 18 : ey + 18) + dy} textAnchor={anchor} className="evt">
                 {formatStationTime(e.local, { withDay: false })}
               </text>
-              <text x={ex} y={above ? ey - 6 : ey + 30} textAnchor={anchor} className="evt sub">
+              <text x={lx} y={(above ? ey - 6 : ey + 30) + dy} textAnchor={anchor} className="evt sub">
                 {ft(e.height)}
               </text>
             </g>
@@ -379,7 +390,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
       {floodLines.length > 0 && (
         <svg className="chart-over" width={view} height={HEIGHT} aria-hidden="true">
           {floodLines.map(([name, v]) => (
-            <text key={name} x={view - PAD.right} y={y(v) - 4} textAnchor="end" className="flood-label">{name} flood stage {ft(v)}</text>
+            <text key={name} x={floodLeft ? 6 : view - PAD.right} y={y(v) - 4} textAnchor={floodLeft ? 'start' : 'end'} className="flood-label">{name} flood {ft(v)}</text>
           ))}
         </svg>
       )}

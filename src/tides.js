@@ -177,6 +177,16 @@ export function gaugeRuns(observed, start = -Infinity, end = Infinity) {
   return runs
 }
 
+/**
+ * How far to move a label up (or down) so that a line does not run through it. The label
+ * spans cx ± half and top…bottom; `runs` is the line, as from gaugeRuns; `x` and `y` place it.
+ */
+export function clearLabel(runs, x, y, { cx, half, top, bottom, up }) {
+  const ys = runs.flat().filter(([t]) => Math.abs(x(t) - cx) <= half).map(([, h]) => y(h))
+  if (!ys.some((v) => v > top - 2 && v < bottom + 2)) return 0
+  return up ? Math.min(...ys) - 4 - bottom : Math.max(...ys) + 4 - top
+}
+
 /** An SVG path through each run, leaving the gaps open; a lone reading becomes a dot. */
 export const runsPath = (runs, x, y) => runs
   .map((run) => run.map(([t, h], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(h).toFixed(1)}`).join(' ') + (run.length === 1 ? ' h0.01' : ''))

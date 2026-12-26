@@ -1612,16 +1612,7 @@ h1 .home { font-size: 1.6rem; font-weight: 700; color: var(--brand); letter-spac
 .mark-pred { color: var(--predicted); font-weight: 700; font-style: normal; }
 .chip.on .mark-obs, .chip.on .mark-pred { color: inherit; }
 
-/* ---------- Light / dark toggle in the header ---------- */
-header .theme-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; order: 3; }
-header .station-row { order: 2; }
-header h1 { order: 1; }
-/* Phones: logo, then the toggle beside it; the station row keeps the rest of the line. */
-@media (max-width: 480px) {
-  header { gap: 4px; }
-  header .theme-btn { order: 2; width: 40px; height: 40px; min-height: 40px; margin-left: auto; }
-  header .station-row { order: 3; }
-}
+/* ---------- Header on phones ---------- */
 @media (max-width: 480px) {
   header .station-row { gap: 4px; }
   header .star { width: 38px; height: 38px; min-height: 38px; }
@@ -1768,8 +1759,13 @@ header h1 { order: 1; }
   .wind-more b { font-size: 1.1rem; }
   .wind-more small { font-size: 0.9rem; }
 }
-/* Three tiles are left: the barometer takes the full width, sea and air share a row. */
-.conditions .cond-tile:nth-child(1):nth-last-child(n+3) { grid-column: 1 / -1; }
+/* Barometer, sea and air share one row. */
+.conditions { align-items: stretch; }
+.conditions .cond-tile { padding: 9px 10px; min-width: 0; }
+.conditions span.cond-tile:first-child { padding-left: 10px; }
+.conditions .cond-tile small { font-size: 0.66rem; letter-spacing: 0.05em; }
+.conditions .cond-tile b, .hero > .conditions .cond-tile b { font-size: 1.45rem; white-space: nowrap; }
+.conditions .cond-tile i { font-size: 0.75rem; }
 
 /* ---------- Look back on the Week page ---------- */
 .strip-row.today .strip-plot, .strip-row.yesterday .strip-plot { position: relative; }
@@ -1799,3 +1795,70 @@ header h1 { order: 1; }
 .hero-wind:has(.wind-from) { flex-wrap: wrap; row-gap: 6px; }
 .hero-wind:has(.wind-from) .wind-more { flex: 1 1 0; }
 .wind-from { flex: 1 0 100%; padding-left: 6px; font-size: 0.85rem; font-weight: 600; line-height: 1.3; }
+
+/* ---------- Phones: the graph sits higher. How far off the prediction joins the label line. ---------- */
+.hero-diff { display: none; }
+@media (max-width: 699px) {
+  .hero { padding-top: 14px; }
+  .hero-label.with-diff { letter-spacing: 0; text-transform: none; font-size: 0.85rem; }
+  .hero-label.with-diff::first-letter { text-transform: uppercase; }
+  .with-diff .hero-what, .chip-diff, .chip-long { display: none; }
+  .hero-diff { display: inline; }
+  .hero-main { gap: 8px 12px; }
+  .chip-state, .chip-alert { padding: 0 10px; font-size: 0.84rem; }
+  .hero .chart { margin-top: 6px; }
+}
+
+/* ---------- Week: today and yesterday are named, with the water observed ---------- */
+.strip-observed { fill: none; stroke: var(--observed); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1079px) {
+  .strip-day { width: 46px; }
+  .strip-day strong { font-family: var(--figures); font-size: 0.95rem; }
+  .strip-row.yesterday .strip-day strong { font-size: 0.82rem; }
+}
+
+/* ---------- Map: height or wind, one switch, a colour bar ---------- */
+.map-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; }
+.map-tools .seg button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 0.9rem; }
+.switch { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.switch i { flex: none; position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--muted); transition: background 0.15s; }
+.switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--panel); transition: transform 0.15s; }
+.switch[aria-checked="true"] i { background: var(--brand); }
+.switch[aria-checked="true"] i::after { transform: translateX(16px); }
+.switch:disabled { opacity: 0.55; cursor: default; }
+.map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 8px 0 2px; font-size: 0.78rem; color: var(--muted); }
+.map-key > span { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.surge-bar { display: inline-flex; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px var(--ink); }
+.surge-bar i { width: 18px; height: 10px; }
+.map-level.wind { display: inline-flex; align-items: center; gap: 4px; }
+.map-level.wind.strong { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+.map-level.wind.gale { background: var(--signal-bg); color: var(--signal-ink); border-color: currentColor; }
+.map-list-wind svg { vertical-align: -1px; }
+@media (min-width: 1080px) {
+  .map-tools { justify-content: flex-start; gap: 24px; }
+  .map-tab .map-key { grid-area: legend; }
+}
+
+/* ---------- Settings ---------- */
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.setting + .setting { border-top: 1px solid var(--hair); }
+.setting .seg button { min-height: 36px; }
+.wx-forecast details { border-top: 1px solid var(--border); }
+.wx-forecast summary { padding-top: 6px; color: var(--brand); font-weight: 600; }
+.wx-forecast > dl > div { border-top: 0; }
+.wx-forecast + .hint .explain-btn { vertical-align: middle; margin-left: 4px; }
+@media (max-width: 350px) {
+  .hero-label.with-diff { font-size: 0.78rem; margin-right: -4px; }
+  .chip-when { display: none; }
+  .conditions { gap: 6px; }
+  .conditions .cond-tile { padding: 8px; }
+  .conditions span.cond-tile:first-child { padding-left: 8px; }
+  .conditions .cond-tile b, .hero > .conditions .cond-tile b { font-size: 1.2rem; }
+  .conditions .cond-tile small { font-size: 0.6rem; letter-spacing: 0; }
+  .map-tools .seg .icon { display: none; }
+}
+/* Longer figures (metres, minus heights, big ranges) must not reach the moon. */
+@media (max-width: 480px) {
+  .hero-height.long { font-size: 3.9rem; }
+  .hero-height.longer { font-size: 3.3rem; }
+}

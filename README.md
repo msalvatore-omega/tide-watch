@@ -12,8 +12,8 @@ Tidely speaks the way tide tables and mariners do: **high water / low water** (H
 **flood** and **ebb**, **stand**, **springs** and **neaps**, **tidal range**, **observed**
 vs **predicted**, heights above **chart datum (MLLW)**, wind in **knots** with **Beaufort
 force**, current **set** (degrees true) and **drift**, distances in **nautical miles**,
-and a **24-hour clock** (a 12-hour option is in the footer). Heights are in feet and
-temperatures in °F by default; metres and °C can be chosen under ⓘ (speeds stay in knots). "Flood stage" and "coastal
+and a **24-hour clock** (a 12-hour option is under Info → Settings). Heights are in feet and
+temperatures in °F by default; metres and °C can be chosen there too (speeds stay in knots). "Flood stage" and "coastal
 flooding" always mean water over the land, to keep them apart from the flood tide.
 
 ## Features
@@ -33,7 +33,7 @@ Every graphic carries a spoken description for screen readers.
   quick answers (rules, no AI; optional AI box when the server has a key), history
   scale and facts, large ranges with alert levels and calendar export.
 
-**📅 Week**: one small tide curve per day (night shaded, HW/LW marked, large ranges
+**📅 Week**: yesterday, today and the six days after, one small tide curve each (observed water over the prediction for yesterday and today, night shaded, HW/LW marked, large ranges
 ringed); the full table is one tap away and is what prints. **Calendar** downloads
 the next 7, 14 or 30 days of high and/or low waters as a calendar file (.ics) for
 Outlook, Apple or Google Calendar, each with its height, daylight or dark, sunrise and
@@ -45,7 +45,8 @@ terms, and a glossary under ⓘ.
 
 **Map** tab (OpenStreetMap, loaded on demand): each tide gauge in view is labelled with
 the height of tide it is reading now and a rising/falling arrow, and coloured by how far
-that is above or below prediction (surge); tap a station for its
+that is above or below prediction (surge), or, on choosing Wind, with the wind's
+direction and speed; tap a station for its
 reading, next high and low water, wind and temperatures, then make it your station or
 star it. Shows your own position on request.
 
@@ -94,7 +95,7 @@ npm run dev
 ```
 
 ```bash
-npm test        # 110 unit tests: what happens when a source fails, tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, tide calendar, changelog
+npm test        # 114 unit tests: what happens when a source fails, tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, tide calendar, changelog
 ```
 
 `npm run dev` also prints a Network URL you can open on a phone on the same Wi-Fi.

@@ -9,6 +9,7 @@ import { useFloodLevels, useHistoryFacts, floodStage } from './history.js'
 import HistoryFacts from './components/HistoryFacts.jsx'
 import TideChart from './components/TideChart.jsx'
 import MapTab from './components/MapTab.jsx'
+import Settings from './components/Settings.jsx'
 import { useMedia, DESKTOP } from './useMedia.js'
 import { useTheme, setThemePref } from './theme.js'
 import StationPicker from './components/StationPicker.jsx'
@@ -315,6 +316,7 @@ function Tidely() {
     const frac = Math.min(1, Math.max(0, (now - tide.prev.time) / (next.time - tide.prev.time)))
     return { prev: tide.prev, next, pct: Math.round(frac * 100) }
   })()
+  const offBy = live != null && Math.abs(live.diff ?? 0) >= 0.05 // worth saying how far from the prediction
   const [heightFigure, heightUnit] = view ? ft(view.height).split(' ') : []
 
   const gaugeNote = live ? null
@@ -347,15 +349,6 @@ function Tidely() {
             <Icon name="wave" /> Tidely
           </button>
         </h1>
-        <button
-          type="button"
-          className="star theme-btn"
-          onClick={() => setThemePref(theme === 'dark' ? 'light' : 'dark')}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-        >
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size="1.25rem" />
-        </button>
         {!picking && (
           <div className="station-row">
             <button className="station" onClick={() => setPicking(true)} aria-label="Change station">
@@ -486,17 +479,17 @@ function Tidely() {
 
           <section className="hero">
             <div className="hero-top">
-              <p className="hero-label">Height of tide · {live ? <><b className="mark-obs">observed</b> {formatAtStation(live.time, tide.offsetMs)}</> : <b className="mark-pred">predicted</b>}</p>
+              <p className={offBy ? 'hero-label with-diff' : 'hero-label'}><span className="hero-what">Height of tide · </span>{live ? <><b className="mark-obs">observed</b> {formatAtStation(live.time, tide.offsetMs)}</> : <b className="mark-pred">predicted</b>}{offBy && <span className="hero-diff">, {diffText(live.diff).replace('predicted', 'prediction')}</span>}</p>
               <div className="hero-main">
-                <div className="hero-height">{heightFigure}<span className="hero-unit"> {heightUnit}</span></div>
+                <div className={`hero-height${heightFigure.length > 4 ? ' longer' : heightFigure.length > 3 ? ' long' : ''}`}>{heightFigure}<span className="hero-unit"> {heightUnit}</span></div>
                 <div className="hero-chips">
                   <span className={`chip-state ${heroState.cls}`}>{heroState.glyph} {heroState.text}</span>
-                  {live && Math.abs(live.diff ?? 0) >= 0.05 && !chipBadges.some((b) => b.id === 'surge') && (
-                    <span className="chip-state">{hDiff(live.diff)} on prediction</span>
+                  {offBy && !chipBadges.some((b) => b.id === 'surge') && (
+                    <span className="chip-state chip-diff">{hDiff(live.diff)} on prediction</span>
                   )}
                   {chipBadges.map((b) => (
                     <button key={b.id} type="button" className={`chip-alert ${b.id}`} aria-expanded={shownChip?.id === b.id} onClick={() => setBadgeOpen(shownChip?.id === b.id ? null : b.id)}>
-                      <Icon name={b.icon} /> {b.id === 'surge' ? `${b.label} on prediction` : b.label}
+                      <Icon name={b.icon} /> <span>{b.id === 'surge' ? <>{b.label}<span className="chip-long"> on prediction</span></> : <>Large range<span className={chipBadges.length > 1 ? 'chip-long' : 'chip-when'}>{b.label.replace('Large range', '')}</span></>}</span>
                     </button>
                   ))}
                 </div>
@@ -509,7 +502,6 @@ function Tidely() {
                 </div>
                 {wx?.wind && <Wind wind={wx.wind} source={weatherGauge?.name} now={now} offsetMs={tide.offsetMs} />}
               </div>
-              {live?.predicted != null && <p className="hero-sub">Predicted {ft(live.predicted)}</p>}
               <Explain id="scene" />
             </div>
             {shownChip && <p className={`badge-detail ${shownChip.id}`} role="status">{shownChip.detail}</p>}
@@ -545,7 +537,7 @@ function Tidely() {
                 ))}
               </ul>
             </div>
-            {wx && (wx.pressure || wx.waterTemp || wx.airTemp) && <Conditions wx={wx} source={weatherGauge?.name} />}
+            {wx && (wx.pressure || wx.waterTemp || wx.airTemp) && <Conditions wx={wx} source={wx.wind ? null : weatherGauge?.name} />}
             {(sun?.sunrise || moonNextText) && (
               <div
                 className="sunmoon"
@@ -574,10 +566,11 @@ function Tidely() {
 
       {tide && tab === 'week' && <WeekTable observed={hasGauge ? sixData.observed : null} predicted={sixData?.predicted} events={events} now={now} offsetMs={tide.offsetMs} station={station} alerts={swing.alerts} flood={flood} largeRange={swing.threshold} waterTemp={wx?.waterTemp ?? null} waterTempFrom={hasGauge ? null : weatherGauge?.name} />}
       {tab === 'map' && <MapTab station={station} onPick={(id) => { setStationId(id); setTab('now') }} isFavorite={favs.isFavorite} onToggleFavorite={favs.toggle} />}
-      {tide && view && tab === 'info' && (
+      {tab === 'info' && (
         <div className="folds">
+          {tide && view && <>
           {marine?.forecast.length > 0 && (
-            <Fold open={desktop} icon="cloud" title="Marine forecast" hint={sentence(marine.forecast[0].name)}>
+            <Fold open={desktop} icon="cloud" title="Marine forecast" hint={marineAlerts[0]?.event ?? sentence(marine.forecast[0].name)}>
               <Marine marine={marine} now={now} offsetMs={tide.offsetMs} />
             </Fold>
           )}
@@ -621,6 +614,10 @@ function Tidely() {
               />
             </Fold>
           )}
+          </>}
+          <Fold open={desktop} icon="gear" title="Settings" hint={`${metric ? 'metres' : 'feet'} · ${clock24 ? '24' : '12'}-hour · ${themeChosen ? theme : 'auto'}`}>
+            <Settings metric={metric} toggleUnits={toggleUnits} clock24={clock24} toggleClock={toggleClock} theme={themeChosen ? theme : null} setTheme={setThemePref} />
+          </Fold>
         </div>
       )}
       </div>
@@ -635,10 +632,6 @@ function Tidely() {
               {hasGauge ? '; gauge observations are preliminary, every 6 minutes' : ''}. Not for navigation.
             </p>
             <div className="about-tools">
-              <button type="button" className="link" onClick={toggleClock}><Icon name="clock" /> Use the {clock24 ? '12' : '24'}-hour clock</button>
-              <button type="button" className="link" onClick={toggleUnits}><Icon name="ruler" /> Use {metric ? 'feet and °F' : 'metres and °C'}</button>
-              <button type="button" className="link" onClick={() => setThemePref(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> Use {theme === 'dark' ? 'light' : 'dark'} mode</button>
-              {themeChosen && <button type="button" className="link" onClick={() => setThemePref(null)}><Icon name="gear" /> Match my device's light or dark setting</button>}
               <Glossary />
               <button type="button" className="link" onClick={() => setTourRequest((n) => n + 1)}><Icon name="tour" /> Show the tour</button>
             </div>
@@ -713,10 +706,10 @@ function Conditions({ wx, source }) {
     wx.airTemp && `air ${tempText(wx.airTemp.f)}`,
   ].filter(Boolean).join(', ')
   return (
-    <div className="conditions" role="img" aria-label={`${said}${source ? `. From ${source}` : ''}.`}>
+    <div className="conditions" style={{ gridTemplateColumns: `repeat(${[p, wx.waterTemp, wx.airTemp].filter(Boolean).length}, minmax(0, 1fr))` }} role="img" aria-label={`${said}${source ? `. From ${source}` : ''}.`}>
       {p && <span className="cond-tile"><small>Barometer</small><b>{Math.round(p.mb)} mb</b>{trendWord && <i>{trend} {trendWord}</i>}</span>}
       {wx.waterTemp && <span className="cond-tile"><small>Sea</small><b>{tempText(wx.waterTemp.f)}</b><i>water</i></span>}
-      {wx.airTemp && <span className="cond-tile"><small>Air</small><b>{tempText(wx.airTemp.f)}</b><i>at the gauge</i></span>}
+      {wx.airTemp && <span className="cond-tile"><small>Air</small><b>{tempText(wx.airTemp.f)}</b><i>at gauge</i></span>}
       {source && <em>{source}</em>}
     </div>
   )

@@ -285,6 +285,17 @@ export async function fetchConditions(stationId) {
   return out
 }
 
+/** The wind at one gauge now, for the map: { knots, gust, dir, deg }, or null if it has none in the last hour. */
+export const fetchWindNow = (stationId) =>
+  once(`wind:${stationId}`, async () => {
+    const url = `${DATA_API}?product=wind&date=latest&units=english&time_zone=gmt&format=json&station=${encodeURIComponent(stationId)}&application=${APP_NAME}`
+    const json = await getJson(url).catch((e) => { if (e.noData) return {}; throw e })
+    const r = json.data?.at(-1)
+    if (!r || r.s === '' || !Number.isFinite(Number(r.s)) || Date.now() - toTime(r.t) > 3600e3) return null
+    const num = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v))
+    return { knots: Number(r.s), gust: num(r.g), dir: r.dr ?? '', deg: num(r.d) }
+  }, 5 * 60e3)
+
 // ---------- Flood levels and history ----------
 
 const mdapi = (stationId, what) => getJson(`${META_API}/stations/${encodeURIComponent(stationId)}/${what}.json?units=english`)

@@ -2,6 +2,7 @@
 // it is reading now. Tap a station for its tide and conditions, then make it your
 // station or star it.
 import { useEffect, useState } from 'react'
+import Icon from './Icon.jsx'
 import { fetchAllStations, fetchLiveStations } from '../noaa.js'
 import { Explain } from './Explain.jsx'
 
@@ -9,6 +10,7 @@ export default function MapTab({ station, onPick, isFavorite, onToggleFavorite }
   const [stations, setStations] = useState(null)
   const [liveIds, setLiveIds] = useState(null)
   const [liveOnly, setLiveOnly] = useState(true)
+  const [show, setShow] = useState('height') // what the gauges are labelled with: 'height' or 'wind'
   const [me, setMe] = useState(null) // { lat, lng, accuracy, fix }: `fix` counts, so asking again from the same spot still re-centres
   const [locating, setLocating] = useState(false)
   const [message, setMessage] = useState('')
@@ -53,10 +55,16 @@ export default function MapTab({ station, onPick, isFavorite, onToggleFavorite }
         <h2>Tide gauges now</h2>
         <Explain id="map" />
       </div>
-      <label className="check live-filter">
-        <input type="checkbox" checked={liveOnly && !gaugesFailed} disabled={gaugesFailed} onChange={(e) => setLiveOnly(e.target.checked)} />
-        Tide gauges only <span className="hint-inline">(untick to add stations with predictions only)</span>
-      </label>
+      <div className="map-tools">
+        <div className="seg small" role="radiogroup" aria-label="Label the gauges with">
+          {[['height', 'wave', 'Height'], ['wind', 'wind', 'Wind']].map(([v, icon, text]) => (
+            <button key={v} type="button" role="radio" aria-checked={show === v} className={show === v ? 'on' : ''} onClick={() => setShow(v)}><Icon name={icon} /> {text}</button>
+          ))}
+        </div>
+        <button type="button" role="switch" className="switch" aria-checked={liveOnly && !gaugesFailed} disabled={gaugesFailed} onClick={() => setLiveOnly(!liveOnly)}>
+          Gauges only <i aria-hidden="true" />
+        </button>
+      </div>
       {message && <p className="hint">{message}</p>}
       {mapFailed && (
         <p className="error" role="alert">
@@ -71,7 +79,7 @@ export default function MapTab({ station, onPick, isFavorite, onToggleFavorite }
       )}
       {!mapFailed && !listFailed && (!stations || !StationMap) && <p className="hint">Loading the map…</p>}
       {stations && StationMap && (
-        <StationMap tall stations={stations} liveIds={liveIds} liveOnly={liveOnly && !gaugesFailed} gaugesFailed={gaugesFailed} center={me ?? home} me={me} currentId={station?.id} onLocate={locate} locating={locating} onPick={onPick} isFavorite={isFavorite} onToggleFavorite={onToggleFavorite} />
+        <StationMap tall show={show} stations={stations} liveIds={liveIds} liveOnly={liveOnly && !gaugesFailed} gaugesFailed={gaugesFailed} center={me ?? home} me={me} currentId={station?.id} onLocate={locate} locating={locating} onPick={onPick} isFavorite={isFavorite} onToggleFavorite={onToggleFavorite} />
       )}
     </section>
   )

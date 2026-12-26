@@ -49,10 +49,6 @@ export default function Marine({ marine, now, offsetMs }) {
   const shown = alerts.find((a) => a.id === open)
   return (
     <section className={`panel marine${alerts.length ? ' has-alerts' : ''}`}>
-      <div className="panel-head">
-        <h2>{alerts.length ? 'Warnings in force' : 'Marine forecast'}</h2>
-        <Explain id="marine" />
-      </div>
       {alerts.length > 0 && (
         <ul className="wx-alerts">
           {alerts.map((a) => (
@@ -73,17 +69,22 @@ export default function Marine({ marine, now, offsetMs }) {
         </div>
       )}
       {marine.forecast.length > 0 && (
-        <details className="wx-forecast">
-          <summary><Icon name="cloud" /> {alerts.length ? 'Marine forecast' : `${marine.forecast[0].name}: ${marine.forecast[0].text}`}</summary>
-          <dl>
-            {marine.forecast.slice(alerts.length ? 0 : 1, 6).map((p) => (
-              <div key={p.name}><dt>{p.name}</dt><dd>{p.text}</dd></div>
-            ))}
-          </dl>
-        </details>
+        <div className="wx-forecast">
+          <dl><div><dt>{marine.forecast[0].name}</dt><dd>{marine.forecast[0].text}</dd></div></dl>
+          {marine.forecast.length > 1 && (
+            <details>
+              <summary>Days ahead</summary>
+              <dl>
+                {marine.forecast.slice(1, 6).map((p) => (
+                  <div key={p.name}><dt>{p.name}</dt><dd>{p.text}</dd></div>
+                ))}
+              </dl>
+            </details>
+          )}
+        </div>
       )}
       <p className="hint small-print">
-        National Weather Service{marine.zone ? ` · ${marine.zone.name}` : ''} · {marine.unchecked ? 'warnings could not be checked just now' : ''}{marine.unchecked && marine.fetchedAt ? '; last ' : ''}{marine.fetchedAt ? `checked ${formatAtStation(marine.fetchedAt, offsetMs)}` : ''}
+        National Weather Service{marine.zone ? ` · ${marine.zone.name}` : ''} · {marine.unchecked ? 'warnings could not be checked just now' : ''}{marine.unchecked && marine.fetchedAt ? '; last ' : ''}{marine.fetchedAt ? `checked ${formatAtStation(marine.fetchedAt, offsetMs)}` : ''} <Explain id="marine" />
       </p>
     </section>
   )

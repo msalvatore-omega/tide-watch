@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
-import { seriesAt, gaugeRuns, runsPath, GAUGE_GAP_MS } from '../src/tides.js'
+import { seriesAt, gaugeRuns, runsPath, clearLabel, GAUGE_GAP_MS } from '../src/tides.js'
 import { lookAt } from '../src/components/LookCard.jsx'
 
 const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body })
@@ -36,6 +36,39 @@ describe('gaps in the gauge readings', () => {
     expect(runs.map((r) => r.length)).toEqual([1, 2, 1])
     expect(runsPath(runs, (t) => (t - T) / 60e3, (h) => h)).toBe('M6.0 1.1 h0.01 M294.0 3.0 L300.0 3.1 M400.0 4.0 h0.01')
     expect(gaugeRuns(null)).toEqual([])
+  })
+})
+
+describe('labels on the graph', () => {
+  const same = (v) => v
+  const box = { cx: 50, half: 10, top: 20, bottom: 40 }
+  it('stay put when the line is clear of them', () => {
+    expect(clearLabel([], same, same, { ...box, up: true })).toBe(0)
+    expect(clearLabel([[[50, 60], [55, 61]]], same, same, { ...box, up: true })).toBe(0)
+    expect(clearLabel([[[70, 30]]], same, same, { ...box, up: true })).toBe(0) // off to one side
+  })
+  it('move just past a line that crosses them, up or down', () => {
+    const runs = [[[45, 35], [50, 30]], [[55, 33]]]
+    expect(box.bottom + clearLabel(runs, same, same, { ...box, up: true })).toBe(26)
+    expect(box.top + clearLabel(runs, same, same, { ...box, up: false })).toBe(39)
+  })
+})
+
+describe('wind at a gauge, for the map', () => {
+  const at = (ago) => new Date(Date.now() - ago * 60e3).toISOString().slice(0, 16).replace('T', ' ')
+  it('gives a fresh reading, and none for an old one or a gauge without', async () => {
+    const { fetchWindNow } = await import('../src/noaa.js')
+    answer = () => json({ data: [{ t: at(6), s: '12.4', g: '', d: '225', dr: 'SW' }] })
+    expect(await fetchWindNow('1')).toEqual({ knots: 12.4, gust: null, dir: 'SW', deg: 225 })
+    answer = () => json({ data: [{ t: at(90), s: '12.4', g: '15', d: '225', dr: 'SW' }] })
+    expect(await fetchWindNow('2')).toBeNull()
+    answer = noData
+    expect(await fetchWindNow('3')).toBeNull()
+  })
+  it('a failed request is not "no wind"', async () => {
+    const { fetchWindNow } = await import('../src/noaa.js')
+    answer = down
+    await expect(fetchWindNow('1')).rejects.toThrow()
   })
 })
 

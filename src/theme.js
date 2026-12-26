@@ -1,5 +1,5 @@
-// Light or dark. By default Tidely follows the device's own setting; the toggle in the
-// header overrides it and is remembered on this device. The stylesheet keys off
+// Light or dark. By default Tidely follows the device's own setting; the choice
+// under Settings on the Info page overrides it and is remembered on this device. The stylesheet keys off
 // <html data-theme="light|dark">, which a small script in index.html sets before the
 // first paint so the page never flashes the wrong colours.
 import { useSyncExternalStore } from 'react'

@@ -3,7 +3,7 @@
 import Icon from './Icon.jsx'
 import { Explain } from './Explain.jsx'
 import { useState } from 'react'
-import { heightAt, seriesAt, formatStationTime, formatAtStation, offsetAt, stationDate, formatDay, isClock24, isMetric, hNum, ft, formatDuration } from '../tides.js'
+import { heightAt, seriesAt, gaugeRuns, runsPath, clearLabel, formatStationTime, formatAtStation, offsetAt, stationDate, formatDay, isClock24, isMetric, hNum, ft, formatDuration } from '../tides.js'
 import { sunTimes, moonPhase } from '../astro.js'
 import { floodStage } from '../history.js'
 import { MoonDisc } from './Instruments.jsx'
@@ -37,8 +37,13 @@ function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isTod
   if (pts.length < 2) return <svg width={width} height={STRIP_H} />
   const line = pts.map(([t, h], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(h).toFixed(1)}`).join(' ')
   const area = `${line} L${x(pts.at(-1)[0]).toFixed(1)} ${STRIP_H - BOTTOM + 6} L${x(pts[0][0]).toFixed(1)} ${STRIP_H - BOTTOM + 6} Z`
-  const label = `${formatDay(day)}: ` + list.map((e) => `${e.type === 'H' ? 'high' : 'low'} water ${formatStationTime(e.local, { withDay: false })} ${ft(e.height)}`).join(', ') +
-    (sun?.sunrise ? `. Sunrise ${formatAtStation(sun.sunrise, dayOffset)}, sunset ${formatAtStation(sun.sunset, dayOffset)}.` : '.')
+  // Yesterday and today: what the gauge measured, over the prediction. In a surge it may
+  // run up into the space kept for the labels, which then move above it.
+  const runs = isToday || isYesterday ? gaugeRuns(observed, start, start + DAY) : []
+  const seen = runs.flat().map(([, h]) => h)
+  const label = `${isToday ? 'Today, ' : isYesterday ? 'Yesterday, ' : ''}${formatDay(day)}: ` + list.map((e) => `${e.type === 'H' ? 'high' : 'low'} water ${formatStationTime(e.local, { withDay: false })} ${ft(e.height)}`).join(', ') +
+    (sun?.sunrise ? `. Sunrise ${formatAtStation(sun.sunrise, dayOffset)}, sunset ${formatAtStation(sun.sunset, dayOffset)}.` : '.') +
+    (seen.length ? ` Observed so far between ${ft(Math.min(...seen))} and ${ft(Math.max(...seen))}.`.replace(isYesterday ? ' so far' : '\0', '') : '')
 
   const strip = (
     <svg width={width} height={STRIP_H} role="img" aria-label={label} className="strip">
@@ -49,19 +54,27 @@ function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isTod
       {[6, 12, 18].map((h) => <line key={h} x1={(h / 24) * width} x2={(h / 24) * width} y1="0" y2={STRIP_H} className="strip-grid" />)}
       {flood && flood.minor <= hi && <line x1="0" x2={width} y1={y(flood.minor)} y2={y(flood.minor)} className="flood-line" />}
       <path d={area} className="strip-area" />
-      <path d={line} className="strip-line" />
+      <path d={line} className="strip-line" strokeDasharray={runs.length ? '5 4' : undefined} />
+      {runs.length > 0 && <path d={runsPath(runs, x, y)} className="strip-observed" />}
       {isToday && <line x1={x(now.getTime())} x2={x(now.getTime())} y1="4" y2={STRIP_H - 4} className="strip-now" />}
       {list.map((e) => {
-        const ex = Math.min(width - 16, Math.max(16, x(e.time.getTime())))
+        let ex = Math.min(width - 16, Math.max(16, x(e.time.getTime())))
         const ey = y(e.height)
         const high = e.type === 'H'
         const flooded = floodStage(e.height, flood)
+        let dy = clearLabel(runs, x, y, { cx: ex, half: 18, top: high ? ey - 31 : ey + 6, bottom: high ? ey - 8 : ey + 29, up: high })
+        const flip = high && ey - 31 + dy < 0 // no room above the red line: under the curve instead
+        if (flip || ey + 29 + dy > STRIP_H) dy = 0
+        const above = high && !flip
+        // …and beside the handle at the top of today's now line, not under it
+        const off = ex - x(now.getTime())
+        if (isToday && above && ey - 31 + dy < 24 && Math.abs(off) < 32) ex += (off < 0 ? -32 : 32) - off
         return (
           <g key={e.local} className={e.time < now ? 'strip-evt past' : 'strip-evt'}>
             {bigEnds.has(e.time.getTime()) && <circle cx={x(e.time.getTime())} cy={ey} r="7.5" className="strip-big" />}
             <circle cx={x(e.time.getTime())} cy={ey} r="4" className={flooded ? 'dot-flood' : high ? 'dot-high' : 'dot-low'} />
-            <text x={ex} y={high ? ey - 20 : ey + 17} textAnchor="middle" className="strip-time">{formatStationTime(e.local, { withDay: false })}</text>
-            <text x={ex} y={high ? ey - 10 : ey + 27} textAnchor="middle" className="strip-ht">{hNum(e.height)}</text>
+            <text x={ex} y={(above ? ey - 20 : ey + 17) + dy} textAnchor="middle" className="strip-time">{formatStationTime(e.local, { withDay: false })}</text>
+            <text x={ex} y={(above ? ey - 10 : ey + 27) + dy} textAnchor="middle" className="strip-ht">{hNum(e.height)}</text>
           </g>
         )
       })}
@@ -150,7 +163,7 @@ export default function WeekTable({ events: loaded, now, offsetMs, station, aler
   return (
     <section className="panel week">
       <div className="panel-head">
-        <h2>7 days</h2>
+        <h2>The week</h2>
         <Explain id="week" />
         <div className="week-tools no-print">
           <div className="seg small" role="radiogroup" aria-label="View">
@@ -177,13 +190,13 @@ export default function WeekTable({ events: loaded, now, offsetMs, station, aler
         {stripRows.map((r) => (
           <div key={r.day} className={`strip-row${r.day === today ? ' today' : r.day === yesterday ? ' yesterday' : ''}${r.list.some((e) => floodStage(e.height, flood)) ? ' flood' : ''}`}>
             <div className="strip-day">
-              <strong>{formatDay(r.day).split(',')[0]}</strong>
-              <span>{Number(r.day.slice(8))}</span>
+              <strong>{r.day === today ? 'Today' : r.day === yesterday ? 'Yesterday' : formatDay(r.day).split(',')[0]}</strong>
+              <span>{r.day === today || r.day === yesterday ? `${formatDay(r.day).split(',')[0]} ` : ''}{Number(r.day.slice(8))}</span>
               <MoonDisc moon={r.moon} size={wide ? 22 : 16} south={station?.lat < 0} />
               {wide && <small className="strip-moon">{r.moon.name}</small>}
             </div>
             <div className="strip-plot">
-              {width > 0 && <DayStrip {...r} events={events} width={width} lo={lo} hi={hi} now={now} isToday={r.day === today} isYesterday={r.day === yesterday} look={look} setLook={setLook} bigEnds={bigEnds} flood={flood} STRIP_H={wide ? STRIP_H_WIDE : STRIP_H} observed={observed} predicted={predicted} before={wide ? 92 : 34} after={wide ? 290 : 36} />}
+              {width > 0 && <DayStrip {...r} events={events} width={width} lo={lo} hi={hi} now={now} isToday={r.day === today} isYesterday={r.day === yesterday} look={look} setLook={setLook} bigEnds={bigEnds} flood={flood} STRIP_H={wide ? STRIP_H_WIDE : STRIP_H} observed={observed} predicted={predicted} before={wide ? 92 : 46} after={wide ? 290 : 36} />}
             </div>
             {wide && <DaySummary {...r} bigEnds={bigEnds} flood={flood} />}
             {!wide && r.list.length > 1 && (() => {
@@ -200,6 +213,7 @@ export default function WeekTable({ events: loaded, now, offsetMs, station, aler
           </div>
         ))}
         <p className="legend-line" aria-hidden="true">
+          {observed?.length > 0 && <><span><i className="lgl obs" /> observed</span><span><i className="lgl pred dashed" /> predicted</span></>}
           <span><i className="lg dot-high-bg" /> HW</span>
           <span><i className="lg dot-low-bg" /> LW</span>
           <span><i className="lg night-bg" /> night</span>

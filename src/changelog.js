@@ -11,6 +11,22 @@
 
 export const CHANGELOG = [
   {
+    version: '3.13.0',
+    date: '2026-12-26',
+    title: 'Clearer pages, and wind on the map',
+    changes: [
+      { kind: 'new', text: 'Choose Wind above the map to see it at every gauge: an arrow the way it blows and the speed in knots.' },
+      { kind: 'new', text: 'The Week page draws the water observed in red for yesterday and today, over the prediction, and names those two rows.' },
+      { kind: 'new', text: 'Settings on the Info page: feet or metres, 24 or 12-hour clock, and light, dark or automatic. The light and dark button has moved there from the top of the page.' },
+      { kind: 'improved', text: 'On a phone the tide graph sits much higher, so you see it without scrolling. How far the water is off the prediction is now in the line above the height.' },
+      { kind: 'improved', text: 'Times on the graph no longer run into the red line, the now line or the flood stage label.' },
+      { kind: 'improved', text: 'Barometer, sea and air share one row.' },
+      { kind: 'fixed', text: 'On phones, a long height such as one in metres no longer runs into the moon.' },
+      { kind: 'improved', text: 'The map has one short "Gauges only" switch and a simple colour bar in place of the long key.' },
+      { kind: 'improved', text: 'The marine forecast shows today\'s words straight away, with the days ahead one tap below.' },
+    ],
+  },
+  {
     version: '3.12.1',
     date: '2026-12-26',
     title: 'Steadier when a source fails',

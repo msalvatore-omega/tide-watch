@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { isDark, useTheme } from '../theme.js'
 import 'leaflet/dist/leaflet.css'
-import { fetchLevelNow, fetchNextTides, fetchConditions } from '../noaa.js'
-import { ft, formatCountdown, tempText } from '../tides.js'
+import { fetchLevelNow, fetchWindNow, fetchNextTides, fetchConditions } from '../noaa.js'
+import { ft, formatCountdown, tempText, beaufort } from '../tides.js'
 import { diffText } from '../surge.js'
 import { useMedia, DESKTOP } from '../useMedia.js'
 
@@ -15,22 +15,28 @@ const MAX_LEVELS = 30 // gauges read at once: the nearest to the middle of the m
 // oranges above, slate near it, blues below. Each step also differs in lightness, so the
 // scale reads without colour vision; every dot has a dark rim so pale ones still show.
 const SURGE = [
-  { from: 2, colour: '#7a2a05', key: (f) => `${f(2)}+ above` },
-  { from: 1, colour: '#c4490d', key: (f) => `${f(1)}+ above` },
-  { from: 0.5, colour: '#f2a36e', key: (f) => `${f(0.5)}+ above` },
-  { from: -0.5, colour: '#93a3ad', key: () => 'near prediction' },
-  { from: -1, colour: '#8fd0e6', key: (f) => `${f(0.5)}+ below` },
-  { from: -Infinity, colour: '#1f6f8b', key: (f) => `${f(1)}+ below` },
+  { from: 2, colour: '#7a2a05' },
+  { from: 1, colour: '#c4490d' },
+  { from: 0.5, colour: '#f2a36e' },
+  { from: -0.5, colour: '#93a3ad' },
+  { from: -1, colour: '#8fd0e6' },
+  { from: -Infinity, colour: '#1f6f8b' },
 ]
+const round = (feet) => ft(feet).replace('.0', '')
 const NO_READING = '#ffffff'
 // Rims and the ring round your station: navy, or pale on the dark (night) map. The dots
 // are drawn on a canvas, so this is chosen here rather than in the stylesheet.
 const ink = () => (isDark() ? '#e6eef2' : '#0f2231')
 const surgeColour = (diff) => (diff == null ? NO_READING : SURGE.find((b) => diff >= b.from).colour)
 const ARROW = { rising: '▲', falling: '▼', steady: '◆' }
+// The wind as an arrow pointing the way it blows, and its speed; amber from Force 6, red from Force 8.
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1)
+const windClass = (w) => { const f = beaufort(w.knots).force; return f >= 8 ? 'gale' : f >= 6 ? 'strong' : '' }
+const windArrow = (w) => (w.deg == null || Math.round(w.knots) === 0 ? '' : `<svg viewBox="-10 -10 20 20" width="12" height="12" aria-hidden="true" style="transform:rotate(${w.deg + 180}deg)"><path d="M0-9 6 8 0 4-6 8Z" fill="currentColor"/></svg> `)
+const windSaid = (w) => (Math.round(w.knots) === 0 ? 'calm' : `wind ${w.dir} ${Math.round(w.knots)} knots${w.gust != null && Math.round(w.gust) > Math.round(w.knots) ? `, gusts ${Math.round(w.gust)}` : ''}`)
 const TREND = { rising: 'rising', falling: 'falling', steady: 'steady' }
 
-export default function StationMap({ stations, liveIds, liveOnly, center, me, focus, onLocate, locating, onPick, isFavorite, onToggleFavorite, currentId = null, tall = false, gaugesFailed = false }) {
+export default function StationMap({ stations, liveIds, liveOnly, center, me, focus, onLocate, locating, onPick, isFavorite, onToggleFavorite, currentId = null, tall = false, gaugesFailed = false, show = 'height' }) {
   const meLayer = useRef(null)
   const el = useRef(null)
   const map = useRef(null)
@@ -42,6 +48,8 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
   const gaugeMarkers = useRef(new Map()) // station id → its dot, to colour once it is read
   const [view, setView] = useState(0) // bumps when the map stops moving
   const [levels, setLevels] = useState(() => new Map()) // station id → reading, or null for none
+  const [winds, setWinds] = useState(() => new Map()) // station id → wind, or null for none; read only when asked for
+  const wind = show === 'wind'
   const [inView, setInView] = useState({ ids: [], more: false })
   const [crowded, setCrowded] = useState(0) // readings whose label had no room
   const levelsRef = useRef(levels)
@@ -65,7 +73,7 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
   const firstCentre = useRef(true)
   useEffect(() => {
     if (firstCentre.current) { firstCentre.current = false; return } // the map was created there
-    if (center && map.current) map.current.setView([center.lat, center.lng], Math.max(map.current.getZoom(), 10))
+    if (center && map.current) map.current.setView([center.lat, center.lng], Math.max(map.current.getZoom(), me || !tall ? 10 : 8))
   }, [center?.lat, center?.lng, me?.fix]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Your own position: a dark dot, with a ring for how sure the fix is.
@@ -212,6 +220,26 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
     return () => { cancelled = true; clearInterval(timer) }
   }, [idsKey])
 
+  // The wind at the same gauges, while that is what the map shows.
+  useEffect(() => {
+    if (!idsKey || !wind) return
+    let cancelled = false
+    const read = async () => {
+      const queue = idsKey.split(',')
+      const worker = async () => {
+        while (queue.length && !cancelled) {
+          const id = queue.shift()
+          const w = await fetchWindNow(id).catch(() => undefined)
+          if (!cancelled && w !== undefined) setWinds((old) => new Map(old).set(id, w))
+        }
+      }
+      await Promise.all(Array.from({ length: 5 }, worker))
+    }
+    read()
+    const timer = setInterval(read, 6 * 60e3)
+    return () => { cancelled = true; clearInterval(timer) }
+  }, [idsKey, wind])
+
   // Label each gauge in view with its reading. Where gauges crowd together a label
   // goes on the other side of its marker, or is left off, so labels never overlap.
   useEffect(() => {
@@ -225,11 +253,11 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
     const order = [...inView.ids].sort((a, b) => Number(b === currentId) - Number(a === currentId))
     let hidden = 0
     for (const id of order) {
-      const reading = levels.get(id)
+      const reading = (wind ? winds : levels).get(id)
       const s = reading && stations.find((x) => x.id === id)
       if (!s) continue
-      const text = ft(reading.height)
-      const w = text.length * 7.4 + (reading.trend ? 30 : 16) // close enough to the drawn width
+      const text = wind ? `${Math.round(reading.knots)} kt` : ft(reading.height)
+      const w = text.length * 7.4 + (wind || reading.trend ? 30 : 16) // close enough to the drawn width
       const p = m.latLngToContainerPoint([s.lat, s.lng])
       // Try beside the dot (right, then left), then above and below it.
       const spots = {
@@ -241,11 +269,13 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
       const side = Object.keys(spots).find((k) => clear(spots[k]))
       if (side == null) { hidden++; continue }
       placed.push(spots[side])
-      const html = `<span class="map-level ${reading.trend ?? ''} ${side}">${text}${reading.trend ? ` <b>${ARROW[reading.trend]}</b>` : ''}</span>`
+      const html = wind
+        ? `<span class="map-level wind ${windClass(reading)} ${side}">${windArrow(reading)}${text}</span>`
+        : `<span class="map-level ${reading.trend ?? ''} ${side}">${text}${reading.trend ? ` <b>${ARROW[reading.trend]}</b>` : ''}</span>`
       L.marker([s.lat, s.lng], { icon: L.divIcon({ className: 'map-level-icon', html, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(group)
     }
     setCrowded(hidden)
-  }, [levels, inView, stations, currentId])
+  }, [levels, winds, wind, inView, stations, currentId])
 
   // Colour each gauge that has been read.
   useEffect(() => {
@@ -264,6 +294,10 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
 
   const shownLevels = inView.ids.map((id) => [stations?.find((s) => s.id === id), levels.get(id)]).filter(([s, r]) => s && r)
 
+  const windsRead = inView.ids.filter((id) => winds.has(id)).length
+  const windsShown = inView.ids.filter((id) => winds.get(id)).length
+  const more = inView.more || crowded ? ' Zoom in for more.' : ''
+
   return (
     <div className="map-wrap">
       <div className="map-frame">
@@ -280,7 +314,8 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
         {gaugesFailed ? 'Tap a station for its next high and low water.'
           : !liveIds ? 'Finding the tide gauges…'
           : !inView.ids.length ? 'No tide gauges in this part of the map.'
-          : shownLevels.length ? `Height of tide observed now at ${shownLevels.length} gauge${shownLevels.length === 1 ? '' : 's'}${inView.more ? ' nearest the middle; zoom in for the rest' : ''}${crowded ? `. ${crowded} more ${crowded === 1 ? 'has' : 'have'} no room for a label: zoom in, or tap the gauge` : ''}. ▲ rising · ▼ falling · ◆ steady.`
+          : wind ? (windsShown ? `Wind now at ${windsShown} gauge${windsShown === 1 ? '' : 's'}; arrows point the way it blows.${more}` : windsRead < inView.ids.length ? 'Reading the wind…' : 'No wind readings in this part of the map.')
+          : shownLevels.length ? `Observed now at ${shownLevels.length} gauge${shownLevels.length === 1 ? '' : 's'}. ▲ rising · ▼ falling · ◆ steady.${more}`
           : 'Reading the gauges…'}
       </p>
       {wide ? (
@@ -291,11 +326,12 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
             <ul>
               {shownLevels.map(([s, r]) => (
                 <li key={s.id}>
-                  <button type="button" className={s.id === currentId ? 'on' : ''} onClick={() => showOnMap(s.id)} aria-label={`${s.name}: ${ft(r.height)}${r.trend ? `, ${TREND[r.trend]}` : ''}${r.diff != null ? `, ${diffText(r.diff)}` : ''}. Show on the map.`}>
+                  <button type="button" className={s.id === currentId ? 'on' : ''} onClick={() => showOnMap(s.id)} aria-label={`${s.name}: ${ft(r.height)}${r.trend ? `, ${TREND[r.trend]}` : ''}${r.diff != null ? `, ${diffText(r.diff)}` : ''}${wind && winds.get(s.id) ? `, ${windSaid(winds.get(s.id))}` : ''}. Show on the map.`}>
                     <i style={{ background: surgeColour(r.diff) }} />
                     <span className="map-list-name">{s.name}</span>
-                    <b>{ft(r.height)}{r.trend ? ` ${ARROW[r.trend]}` : ''}</b>
-                    {r.diff != null && <small>{diffText(r.diff)}</small>}
+                    {wind
+                      ? <>{winds.get(s.id) && <><b className="map-list-wind"><span dangerouslySetInnerHTML={{ __html: windArrow(winds.get(s.id)) }} />{Math.round(winds.get(s.id).knots)} kt</b></>}<small>{winds.get(s.id) ? cap(windSaid(winds.get(s.id))) : winds.has(s.id) ? 'No wind reading' : ''}</small></>
+                      : <><b>{ft(r.height)}{r.trend ? ` ${ARROW[r.trend]}` : ''}</b>{r.diff != null && <small>{diffText(r.diff)}</small>}</>}
                   </button>
                 </li>
               ))}
@@ -305,16 +341,18 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
       ) : (
         // the same readings as text, for screen readers
         <ul className="sr-only">
-          {shownLevels.map(([s, r]) => <li key={s.id}>{s.name}: {ft(r.height)}{r.trend ? `, ${TREND[r.trend]}` : ''}{r.diff != null ? `, ${diffText(r.diff)}` : ''}</li>)}
+          {shownLevels.map(([s, r]) => <li key={s.id}>{s.name}: {ft(r.height)}{r.trend ? `, ${TREND[r.trend]}` : ''}{r.diff != null ? `, ${diffText(r.diff)}` : ''}{wind && winds.get(s.id) ? `, ${windSaid(winds.get(s.id))}` : ''}</li>)}
         </ul>
       )}
-      <p className="legend-line">
-        <span>Gauge colour, observed against predicted:</span>
-        {[...SURGE].reverse().map((b) => <span key={b.from}><i className="lg" style={{ background: b.colour }} /> {b.key(ft)}</span>)}
-        <span><i className="lg" style={{ background: NO_READING }} /> no reading yet</span>
-        {!liveOnly && <span><i className="lg map-pred" /> Predictions only</span>}
-        {me && <span><i className="lg map-me" /> You</span>}
-      </p>
+      <div className="map-key">
+        <span className="surge-key" role="img" aria-label={`Gauge colour, observed against predicted: dark blue ${ft(1)} or more below, grey near the prediction, dark brown ${ft(2)} or more above.`}>
+          <span>{round(1)} below</span>
+          <span className="surge-bar">{[...SURGE].reverse().map((b) => <i key={b.from} style={{ background: b.colour }} />)}</span>
+          <span>{round(2)} above prediction</span>
+        </span>
+        {!liveOnly && <span><i className="lg map-pred" /> predictions only</span>}
+        {me && <span><i className="lg map-me" /> you</span>}
+      </div>
     </div>
   )
 }

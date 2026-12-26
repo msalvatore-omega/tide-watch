@@ -9,8 +9,8 @@ const STEPS = [
   { icon: 'wave', title: 'Welcome aboard', text: 'Tidely shows the tide where you are: the height now, and the next high and low water. Here is a one-minute look around.' },
   { icon: 'trendUp', title: 'The tide now', text: 'Warnings come first, in the yellow bar. The big figure is the height of tide; the curve beneath shows where the water has been and where it is going, and the orange line is now. Below are how far this flood or ebb has run, the next high and low water and the conditions at the gauge.' },
   { icon: 'pin', title: 'Your station', text: 'Tap the station name to search by zip code or port. Stations marked “Tide gauge” measure the real water; the rest give predictions only. Tap ☆ to keep favourites one tap away.' },
-  { icon: 'tour', title: 'Four tabs', text: 'On a phone the tabs sit along the foot of the screen, in reach of your thumb. Now is the present tide, the graph for the week ahead and the weather at the gauge. Week draws the next seven days. Map shows what every tide gauge around you is reading now; tap one to make it your station. Info has the marine forecast, sun and moon, quick answers, records and large ranges.' },
-  { icon: 'help', title: 'Help is always there', text: 'Tap any ? for how to read a panel and what its terms mean. Underlined words explain themselves. The ⓘ at the foot of the page has the glossary, units and this tour.' },
+  { icon: 'tour', title: 'Four tabs', text: 'On a phone the tabs sit along the foot of the screen, in reach of your thumb. Now is the present tide, the graph for the week ahead and the weather at the gauge. Week draws the next seven days. Map shows what every tide gauge around you is reading now; tap one to make it your station. Info has the marine forecast, sun and moon, quick answers, records, large ranges and settings.' },
+  { icon: 'help', title: 'Help is always there', text: 'Tap any ? for how to read a panel and what its terms mean. Underlined words explain themselves. Units, the clock and light or dark are under Settings on the Info page; the ⓘ at the foot of the page has the glossary and this tour.' },
 ]
 
 export default function Tour({ request }) {
