@@ -144,16 +144,43 @@ export function tideMood({ fraction, rising }) {
   return rising ? 'Flood tide making: depths increasing.' : 'Ebb tide running: depths decreasing. Watch the shoals.'
 }
 
-/** Linear interpolation in a sorted { time, height } series (e.g. 6-minute data); null outside it. */
-export function seriesAt(series, t) {
+// Gauges report every 6 minutes. Readings further apart than this have a gap between them:
+// two missed reports are bridged, but nothing is known about the water across a longer one.
+export const GAUGE_GAP_MS = 18 * 60e3
+
+/**
+ * Linear interpolation in a sorted { time, height } series (e.g. 6-minute data); null
+ * outside it, and null between two points further apart than `maxGapMs`.
+ */
+export function seriesAt(series, t, maxGapMs = Infinity) {
   const ms = t instanceof Date ? t.getTime() : t
   if (!series?.length || ms < series[0].time.getTime() || ms > series.at(-1).time.getTime()) return null
   const i = series.findIndex((p) => p.time.getTime() >= ms)
   const b = series[i]
   if (b.time.getTime() === ms) return b.height
   const a = series[i - 1]
+  if (b.time - a.time > maxGapMs) return null
   return a.height + ((b.height - a.height) * (ms - a.time)) / (b.time - a.time)
 }
+
+/** Gauge readings from `start` on as unbroken runs of [ms, height], split wherever the gauge missed a spell. */
+export function gaugeRuns(observed, start = -Infinity, end = Infinity) {
+  const runs = []
+  let last = null
+  for (const p of observed ?? []) {
+    const t = p.time.getTime()
+    if (t < start || t > end) continue
+    if (last == null || t - last > GAUGE_GAP_MS) runs.push([])
+    runs.at(-1).push([t, p.height])
+    last = t
+  }
+  return runs
+}
+
+/** An SVG path through each run, leaving the gaps open; a lone reading becomes a dot. */
+export const runsPath = (runs, x, y) => runs
+  .map((run) => run.map(([t, h], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(h).toFixed(1)}`).join(' ') + (run.length === 1 ? ' h0.01' : ''))
+  .join(' ')
 
 /** Station-local calendar date ("YYYY-MM-DD") for an absolute time. */
 export const stationDate = (date, offsetMs) => new Date(date.getTime() + offsetMs).toISOString().slice(0, 10)

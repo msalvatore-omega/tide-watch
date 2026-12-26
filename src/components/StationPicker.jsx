@@ -15,6 +15,7 @@ export default function StationPicker({ onPick, onCancel, favorites = [], isFavo
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [origin, setOrigin] = useState(null) // { lat, lng } for "nearest" lists
+  const [listFailed, setListFailed] = useState(false) // the station list was asked for and did not come
   const [liveOnly, setLiveOnly] = useState(false)
   const lookup = useRef(0) // id of the newest zip / near-me lookup; older ones are ignored when they finish
 
@@ -27,9 +28,10 @@ export default function StationPicker({ onPick, onCancel, favorites = [], isFavo
 
   const load = () => {
     if (stations) return Promise.resolve(stations)
+    setListFailed(false)
     return fetchAllStations()
       .then((s) => { setStations(s); return s })
-      .catch((e) => { setMessage(`Couldn't load the station list: ${e.message}`); throw e })
+      .catch((e) => { setListFailed(true); throw e })
   }
 
   const q = query.trim().toLowerCase()
@@ -105,6 +107,7 @@ export default function StationPicker({ onPick, onCancel, favorites = [], isFavo
             setOrigin(null)
             setMessage('')
             setQuery(v)
+            load().catch(() => {}) // (asks again if the list failed to load before)
             if (/^\d{5}$/.test(v.trim())) findNearZip(v.trim())
           }}
           aria-label="Search tide stations"
@@ -118,10 +121,15 @@ export default function StationPicker({ onPick, onCancel, favorites = [], isFavo
         Tide gauges only <span className="hint-inline">(observed water level, not just predictions)</span>
       </label>
 
+      {listFailed && (
+        <p className="error" role="alert">
+          Couldn’t load the station list. <button type="button" className="link" onClick={() => load().catch(() => {})}>Try again</button>
+        </p>
+      )}
       {message && <p className="hint">{message}</p>}
       {!message && showingFavorites && favorites.length > 0 && <p className="hint">★ Your favorites</p>}
       {!message && showingFavorites && favorites.length === 0 && <p className="hint">Tip: tap ☆ on any result to save it as a favorite.</p>}
-      {!stations && q.length >= 2 && !message && <p className="hint">Loading stations…</p>}
+      {!stations && !listFailed && q.length >= 2 && !message && <p className="hint">Loading stations…</p>}
       {stations && !showingFavorites && results.length === 0 && !busy && (
         <p className="hint">No {liveOnly ? 'tide-gauge ' : ''}stations match{origin ? ' nearby' : ` “${query}”`}.</p>
       )}

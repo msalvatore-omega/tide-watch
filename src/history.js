@@ -103,7 +103,8 @@ export function useHistoryFacts({ stationId, enabled, level, observed, flood, to
       const opts = { before, observed: observedRef.current ?? [], offsetMs }
       const [current, lastFlood, rec] = await Promise.all([
         lastBeyond(stationId, rounded, dir, opts),
-        minor != null ? lastBeyond(stationId, minor, 'high', opts) : null,
+        // (a flood today counts, so this search runs right up to now)
+        minor != null ? lastBeyond(stationId, minor, 'high', { ...opts, before: new Date() }) : null,
         records(stationId),
       ])
       if (!cancelled) setState({ status: 'ok', stationId, data: { level: rounded, dir, current, lastFlood, records: rec, mean } })
@@ -114,17 +115,30 @@ export function useHistoryFacts({ stationId, enabled, level, observed, flood, to
   return state.stationId === stationId ? state : { status: enabled ? 'loading' : 'idle' }
 }
 
-/** NOAA flood thresholds (feet above MLLW) for the station, or null. */
+const FLOOD_RETRY_MS = 60e3
+
+/**
+ * NOAA flood thresholds for the station: { levels, failed }. `levels` is null when the
+ * station has none, or while they are not known; `failed` says they were asked for and
+ * could not be had. Asked again every minute until they are.
+ */
 export function useFloodLevels(stationId) {
-  const [state, setState] = useState({ stationId: null, levels: null })
+  const [state, setState] = useState({ stationId: null, levels: null, failed: false })
   useEffect(() => {
     let cancelled = false
-    fetchFloodLevels(stationId)
-      .then((levels) => !cancelled && setState({ stationId, levels }))
-      .catch(() => !cancelled && setState({ stationId, levels: null }))
-    return () => { cancelled = true }
+    let timer
+    const ask = () => fetchFloodLevels(stationId).then(
+      (levels) => !cancelled && setState({ stationId, levels, failed: false }),
+      () => {
+        if (cancelled) return
+        setState({ stationId, levels: null, failed: true })
+        timer = setTimeout(ask, FLOOD_RETRY_MS)
+      },
+    )
+    ask()
+    return () => { cancelled = true; clearTimeout(timer) }
   }, [stationId])
-  return state.stationId === stationId ? state.levels : null
+  return state.stationId === stationId ? state : { levels: null, failed: false }
 }
 
 /** Which named flood level a height reaches, if any. */

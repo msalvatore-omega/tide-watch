@@ -30,7 +30,7 @@ const surgeColour = (diff) => (diff == null ? NO_READING : SURGE.find((b) => dif
 const ARROW = { rising: '▲', falling: '▼', steady: '◆' }
 const TREND = { rising: 'rising', falling: 'falling', steady: 'steady' }
 
-export default function StationMap({ stations, liveIds, liveOnly, center, me, focus, onLocate, locating, onPick, isFavorite, onToggleFavorite, currentId = null, tall = false }) {
+export default function StationMap({ stations, liveIds, liveOnly, center, me, focus, onLocate, locating, onPick, isFavorite, onToggleFavorite, currentId = null, tall = false, gaugesFailed = false }) {
   const meLayer = useRef(null)
   const el = useRef(null)
   const map = useRef(null)
@@ -66,7 +66,7 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
   useEffect(() => {
     if (firstCentre.current) { firstCentre.current = false; return } // the map was created there
     if (center && map.current) map.current.setView([center.lat, center.lng], Math.max(map.current.getZoom(), 10))
-  }, [center?.lat, center?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [center?.lat, center?.lng, me?.fix]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Your own position: a dark dot, with a ring for how sure the fix is.
   useEffect(() => {
@@ -277,7 +277,8 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
         )}
       </div>
       <p className="hint small-print map-level-note" aria-live="polite">
-        {!liveIds ? 'Finding the tide gauges…'
+        {gaugesFailed ? 'Tap a station for its next high and low water.'
+          : !liveIds ? 'Finding the tide gauges…'
           : !inView.ids.length ? 'No tide gauges in this part of the map.'
           : shownLevels.length ? `Height of tide observed now at ${shownLevels.length} gauge${shownLevels.length === 1 ? '' : 's'}${inView.more ? ' nearest the middle; zoom in for the rest' : ''}${crowded ? `. ${crowded} more ${crowded === 1 ? 'has' : 'have'} no room for a label: zoom in, or tap the gauge` : ''}. ▲ rising · ▼ falling · ◆ steady.`
           : 'Reading the gauges…'}
@@ -299,7 +300,7 @@ export default function StationMap({ stations, liveIds, liveOnly, center, me, fo
                 </li>
               ))}
             </ul>
-          ) : <p className="hint">{liveIds ? 'Reading the gauges…' : 'Finding the tide gauges…'}</p>}
+          ) : <p className="hint">{liveIds ? 'Reading the gauges…' : gaugesFailed ? 'Not available just now.' : 'Finding the tide gauges…'}</p>}
         </section>
       ) : (
         // the same readings as text, for screen readers

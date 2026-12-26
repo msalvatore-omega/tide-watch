@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { heightAt, seriesAt, offsetAt, formatStationTime, formatAtStation, ft, hNum, hUnit, isMetric } from '../tides.js'
+import { heightAt, seriesAt, gaugeRuns, runsPath, offsetAt, formatStationTime, formatAtStation, ft, hNum, hUnit, isMetric } from '../tides.js'
 import { sunTimes } from '../astro.js'
 import { useMedia, ROOMY } from '../useMedia.js'
 import LookCard, { lookAt, lookText, lookKey, clampLook, CARD_W, CARD_H } from './LookCard.jsx'
@@ -322,7 +322,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
         ))}
         <path d={toArea(samples, line)} className="area-forecast" />
         <path d={line} fill="none" className="line-forecast" strokeWidth="2" strokeDasharray={measured.length ? '5 4' : undefined} />
-        {measured.length > 1 && <path d={toPath(measured)} fill="none" className="line-observed" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
+        {measured.length > 1 && <path d={runsPath(gaugeRuns(observed, start), x, y)} fill="none" className="line-observed" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
         {shown.map((e) => {
           const ex = x(e.time)
           const anchor = ex < 34 ? 'start' : ex > width - 50 ? 'end' : 'middle'

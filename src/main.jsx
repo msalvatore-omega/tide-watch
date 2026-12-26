@@ -21,6 +21,9 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
+// Room to list every file the page loads (the browser's own limit is 250; see below).
+try { performance.setResourceTimingBufferSize(1500) } catch { /* the default will do */ }
+
 // Service worker: offline support and notifications (see public/sw.js).
 if ('serviceWorker' in navigator) {
   const firstVisit = !navigator.serviceWorker.controller
@@ -28,17 +31,26 @@ if ('serviceWorker' in navigator) {
     try {
       await navigator.serviceWorker.register('./sw.js')
       const reg = await navigator.serviceWorker.ready
-      const loaded = performance.getEntriesByType('resource').map((e) => e.name)
+      const requestedSoFar = () => performance.getEntriesByType('resource').map((e) => e.name)
       // Tell it which files this page loaded, so even a first visit works offline next time.
-      reg.active?.postMessage({ type: 'precache', urls: [location.href, ...loaded].filter((u) => u.startsWith(location.origin)) })
+      const save = (prune) => {
+        const urls = [location.href, ...requestedSoFar()].filter((u) => u.startsWith(location.origin))
+        reg.active?.postMessage({ type: 'precache', urls, prune })
+      }
+      save(false)
       // On a first visit the tide data arrived before the service worker was in control,
       // so it wasn't saved. Ask for the small requests again; this time they're kept.
+      await new Promise((r) => setTimeout(r, 3000))
       if (firstVisit) {
-        await new Promise((r) => setTimeout(r, 3000))
-        const requested = performance.getEntriesByType('resource').map((e) => e.name) // by now the data has loaded
+        const requested = requestedSoFar() // by now the data has loaded
         const again = [...new Set(requested)].filter((u) => u.includes('tidesandcurrents.noaa.gov') && !/monthly_mean|range=744&.*water_level|water_level.*range=744/.test(u))
         for (const u of again) await fetch(u).catch(() => {})
       }
+      // Fetch the map's files too, now that the page has settled: the Map page then opens
+      // offline, and in a tab left open while a new version was published. With them the
+      // list is complete, and files from older versions can be dropped.
+      await import('./components/StationMap.jsx')
+      if (requestedSoFar().some((u) => /\/assets\/StationMap-.*\.js/.test(u))) save(true)
     } catch { /* offline support is optional */ }
   })
 }

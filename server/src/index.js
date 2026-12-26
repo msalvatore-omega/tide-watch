@@ -29,7 +29,7 @@ export class AlertStore extends DurableObject {
     })
   }
   async vapidPublicKey() { return (await this.engine.vapid()).publicKey }
-  subscribe(body) { return this.engine.subscribe(body) }
+  subscribe(body, who) { return this.engine.subscribe(body, Date.now(), who) }
   unsubscribe(endpoint) { return this.engine.unsubscribe(endpoint) }
   test(endpoint) { return this.engine.test(endpoint) }
   stats() { return this.engine.stats() }
@@ -78,11 +78,11 @@ export default {
       if (request.method === 'POST') {
         if (Number(request.headers.get('Content-Length') ?? 0) > 8192) return json({ error: 'Too large.' }, 413)
         const body = await request.json().catch(() => ({}))
-        if (pathname === '/subscribe') return json(await store(env).subscribe(body))
+        const who = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+        if (pathname === '/subscribe') return json(await store(env).subscribe(body, who))
         if (pathname === '/unsubscribe') { await store(env).unsubscribe(body.endpoint); return json({ ok: true }) }
         if (pathname === '/test') return json(await store(env).test(body.endpoint))
         if (pathname === '/ai/briefing' || pathname === '/ai/ask') {
-          const who = request.headers.get('CF-Connecting-IP') ?? 'unknown'
           const out = await store(env).ai(pathname === '/ai/ask' ? 'ask' : 'briefing', body, who)
           return out.error ? json({ error: out.error }, out.status) : json(out)
         }

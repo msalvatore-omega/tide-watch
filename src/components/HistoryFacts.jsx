@@ -3,7 +3,7 @@
 // (last time this high/low, last flood, record dates) open on tap.
 import Icon from './Icon.jsx'
 import { Explain } from './Explain.jsx'
-import { ft, hNum } from '../tides.js'
+import { ft, hNum, stationDate, formatAtStation } from '../tides.js'
 
 const DAY = 86400e3
 
@@ -13,9 +13,12 @@ function formatDate(time, offsetMs, monthOnly) {
 }
 const year = (time, offsetMs) => new Date(time.getTime() + offsetMs).getUTCFullYear()
 
-function relative(time, now) {
+function relative(time, now, offsetMs) {
   const days = (now - time) / DAY
-  if (days < 1.5) return 'yesterday'
+  // "today" and "yesterday" go by the station's calendar, not by hours
+  const ahead = (Date.parse(stationDate(now, offsetMs)) - Date.parse(stationDate(time, offsetMs))) / DAY
+  if (ahead <= 0) return 'today'
+  if (ahead === 1) return 'yesterday'
   if (days < 14) return `${Math.round(days)} days ago`
   if (days < 60) return `${Math.round(days / 7)} weeks ago`
   if (days < 730) return `${Math.round(days / 30.4)} months ago`
@@ -42,7 +45,7 @@ function RecordScale({ level, records, flood, offsetMs }) {
   )
 }
 
-export default function HistoryFacts({ history, flood, now, offsetMs, open = false }) {
+export default function HistoryFacts({ history, height = null, flood, now, offsetMs, open = false }) {
   if (history.status === 'loading') return <div className="panel history"><p className="hint history-loading"><Icon name="history" /> Searching records…</p></div>
   if (history.status !== 'ok') return null
   const { level, dir, current, lastFlood, records } = history.data
@@ -67,11 +70,11 @@ export default function HistoryFacts({ history, flood, now, offsetMs, open = fal
   } else if (!current) {
     currentFact = <><Icon name={dir === 'high' ? 'trendUp' : 'trendDown'} /> <strong>The {word}est water observed since records began{records ? ` in ${records.since}` : ''}.</strong></>
   } else if (now - current.time < 3 * DAY) {
-    currentFact = <><Icon name="calm" /> Nothing unusual: the tide last stood this {word} ({ft(level)}) {relative(current.time, now)}.</>
+    currentFact = <><Icon name="calm" /> Nothing unusual: the tide last stood this {word} ({ft(level)}) {relative(current.time, now, offsetMs)}.</>
   } else {
     currentFact = (
       <>
-        <Icon name={dir === 'high' ? 'trendUp' : 'trendDown'} /> <strong>{dir === 'high' ? 'Highest' : 'Lowest'} observed water since {date(current)}</strong> ({relative(current.time, now)}),
+        <Icon name={dir === 'high' ? 'trendUp' : 'trendDown'} /> <strong>{dir === 'high' ? 'Highest' : 'Lowest'} observed water since {date(current)}</strong> ({relative(current.time, now, offsetMs)}),
         when it {dir === 'high' ? 'reached' : 'fell to'} {ft(current.height)}.
       </>
     )
@@ -96,10 +99,14 @@ export default function HistoryFacts({ history, flood, now, offsetMs, open = fal
         {currentFact && <li>{currentFact}</li>}
         {flood && (
           <li>
-            {lastFlood?.unsearched
+            {height != null && height >= flood.minor
+              ? <><Icon name="wave" /> At flood stage now: {ft(height)} (minor flood stage is {ft(flood.minor)}).</>
+              : lastFlood?.time && relative(lastFlood.time, now, offsetMs) === 'today'
+              ? <><Icon name="wave" /> Last at flood stage ({ft(flood.minor)}) today, at {formatAtStation(lastFlood.time, offsetMs)}.</>
+              : lastFlood?.unsearched
               ? <><Icon name="wave" /> Not at flood stage ({ft(flood.minor)}) since at least {knownSince(lastFlood)}{lastFlood.time ? <>; before a gap in the checked records, it reached {ft(lastFlood.height)} on {date(lastFlood)}.</> : '.'}</>
               : lastFlood
-              ? <><Icon name="wave" /> Last reached flood stage ({ft(flood.minor)}) {relative(lastFlood.time, now)}, on {date(lastFlood)}: {ft(lastFlood.height)}.</>
+              ? <><Icon name="wave" /> Last reached flood stage ({ft(flood.minor)}) {relative(lastFlood.time, now, offsetMs)}, on {date(lastFlood)}: {ft(lastFlood.height)}.</>
               : records ? <><Icon name="wave" /> Has not reached flood stage ({ft(flood.minor)}) since records began in {records.since}.</> : <><Icon name="wave" /> No flood stage on record in recent months.</>}
           </li>
         )}

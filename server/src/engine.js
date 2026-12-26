@@ -15,6 +15,19 @@ const SWING_LEAD_MS = 3 * 3600e3 // notify ~3 hours before a big swing
 const HILO_MAX_AGE_MS = 12 * 3600e3 // refresh cached predictions twice a day
 const MAX_READING_AGE_MS = 60 * 60e3 // ignore gauge readings older than an hour
 const SUBSCRIPTION_LIMIT = 2000
+const SIGNUPS_PER_VISITOR = 10 // new devices from one address in a day
+const RETRY_FIRST_MS = 5 * 60e3 // after a failed send: wait this long, then twice as long each time…
+const RETRY_MAX_MS = 6 * 3600e3 // …up to this
+const MAX_FAILURES = 8 // in a row (about 10 hours at the least): then the device is dropped
+
+// The browsers' push services. Alerts go nowhere else: the address comes from whoever
+// calls /subscribe, so without this list the server could be aimed at any site.
+const PUSH_HOSTS = [
+  'fcm.googleapis.com', 'android.googleapis.com', 'jmt17.google.com', // Chrome, Edge on Android, Samsung, Opera
+  '.push.services.mozilla.com', // Firefox
+  '.push.apple.com', // Safari
+  '.notify.windows.com', // Edge on Windows
+]
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS subs (
@@ -29,6 +42,8 @@ const SCHEMA = `
   );
   CREATE TABLE IF NOT EXISTS sent (sub_id TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (sub_id, key));
   CREATE TABLE IF NOT EXISTS surge (sub_id TEXT PRIMARY KEY, dir TEXT NOT NULL, at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS push_fails (sub_id TEXT PRIMARY KEY, n INTEGER NOT NULL, next_at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS signups (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, who));
   CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS ai_usage (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, who));
 `
@@ -63,21 +78,27 @@ export async function usableKey(sub) {
   }
 }
 
-export function validSubscription(sub) {
+/** Whether an address belongs to a browser's push service (`extra`: more host names, for tests). */
+export function isPushService(url, extra = []) {
+  if (url.protocol !== 'https:' || url.port || url.username || url.password) return false
+  return [...PUSH_HOSTS, ...extra].some((h) => (h.startsWith('.') ? url.hostname.endsWith(h) : url.hostname === h))
+}
+
+export function validSubscription(sub, extraHosts = []) {
   try {
     const url = new URL(sub.endpoint)
-    const localTest = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
     const p256dh = b64u.decode(sub.keys.p256dh) // uncompressed P-256 point
     const auth = b64u.decode(sub.keys.auth)
-    return (url.protocol === 'https:' || localTest) && p256dh.length === 65 && p256dh[0] === 4 && auth.length === 16
+    return isPushService(url, extraHosts) && p256dh.length === 65 && p256dh[0] === 4 && auth.length === 16
   } catch {
     return false
   }
 }
 
 export class Engine {
-  constructor(sql, { subject, siteUrl, log = () => {}, ai = {} }) {
+  constructor(sql, { subject, siteUrl, log = () => {}, ai = {}, pushHosts = [] }) {
     this.sql = sql
+    this.pushHosts = pushHosts // push services besides the browsers' own (tests)
     this.subject = subject // contact for push services, e.g. a site URL
     this.siteUrl = siteUrl
     this.log = log
@@ -148,14 +169,16 @@ export class Engine {
     return keys
   }
 
-  async subscribe({ subscription, stationId, stationName, settings }, now = Date.now()) {
-    if (!validSubscription(subscription) || !(await usableKey(subscription))) throw new Error('Invalid push subscription.')
+  /** `who`: the caller's address, to limit how many new devices it may add in a day. */
+  async subscribe({ subscription, stationId, stationName, settings }, now = Date.now(), who = null) {
+    if (!validSubscription(subscription, this.pushHosts) || !(await usableKey(subscription))) throw new Error('Invalid push subscription.')
     if (!/^[A-Za-z0-9]{1,16}$/.test(stationId ?? '')) throw new Error('Invalid station.')
     const id = await sha256Hex(subscription.endpoint)
     const exists = rows(this.sql.exec('SELECT station_id FROM subs WHERE id = ?', id))[0]
     if (!exists && rows(this.sql.exec('SELECT COUNT(*) AS n FROM subs'))[0].n >= SUBSCRIPTION_LIMIT) {
       throw new Error('Alert server is full.')
     }
+    if (!exists && who) this.countSignup(who, now)
     const sub = JSON.stringify({ endpoint: subscription.endpoint, keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth } })
     this.sql.exec(
       `INSERT INTO subs (id, sub, station_id, station_name, settings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -168,6 +191,14 @@ export class Engine {
     return { id }
   }
 
+  countSignup(who, now) {
+    const day = new Date(now).toISOString().slice(0, 10)
+    const n = rows(this.sql.exec('SELECT n FROM signups WHERE day = ? AND who = ?', day, who))[0]?.n ?? 0
+    if (n >= SIGNUPS_PER_VISITOR) throw new Error('Too many devices added from here today. Try again tomorrow.')
+    this.sql.exec('INSERT INTO signups (day, who, n) VALUES (?, ?, 1) ON CONFLICT(day, who) DO UPDATE SET n = n + 1', day, who)
+    this.sql.exec('DELETE FROM signups WHERE day < ?', day)
+  }
+
   async unsubscribe(endpoint) {
     const id = await sha256Hex(endpoint ?? '')
     this.removeSub(id)
@@ -177,15 +208,31 @@ export class Engine {
     this.sql.exec('DELETE FROM subs WHERE id = ?', id)
     this.sql.exec('DELETE FROM sent WHERE sub_id = ?', id)
     this.sql.exec('DELETE FROM surge WHERE sub_id = ?', id)
+    this.sql.exec('DELETE FROM push_fails WHERE sub_id = ?', id)
   }
 
-  async push(row, message) {
-    const status = await sendPush(JSON.parse(row.sub), message, { vapid: await this.vapid(), subject: this.subject })
-    if (status === 404 || status === 410) {
-      this.log(`subscription ${row.id.slice(0, 8)} expired (${status}); removing`)
-      this.removeSub(row.id)
+  /** Send to one device: true if accepted. One that keeps failing is tried less and less often, then dropped. */
+  async push(row, message, now) {
+    const fails = rows(this.sql.exec('SELECT n, next_at FROM push_fails WHERE sub_id = ?', row.id))[0]
+    if (fails && now < fails.next_at) return false
+    let status = 0 // no answer
+    try {
+      status = await sendPush(JSON.parse(row.sub), message, { vapid: await this.vapid(), subject: this.subject })
+      return status >= 200 && status < 300
+    } finally {
+      if (status >= 200 && status < 300) {
+        if (fails) this.sql.exec('DELETE FROM push_fails WHERE sub_id = ?', row.id)
+      } else {
+        const n = (fails?.n ?? 0) + 1
+        if (status === 404 || status === 410 || n >= MAX_FAILURES) {
+          this.log(`subscription ${row.id.slice(0, 8)} ${n >= MAX_FAILURES ? `failed ${n} times` : 'expired'} (${status || 'no answer'}); removing`)
+          this.removeSub(row.id)
+        } else {
+          const wait = Math.min(RETRY_MAX_MS, RETRY_FIRST_MS * 2 ** (n - 1))
+          this.sql.exec('INSERT OR REPLACE INTO push_fails (sub_id, n, next_at) VALUES (?, ?, ?)', row.id, n, now + wait)
+        }
+      }
     }
-    return status >= 200 && status < 300
   }
 
   /** "Send test notification" button. Limited to once a minute per device. */
@@ -200,7 +247,7 @@ export class Engine {
       body: `Standing watch on ${row.station_name}: alerts will arrive even when the app is closed.`,
       tag: 'tidewatch-test',
       url: this.stationUrl(row.station_id),
-    })
+    }, now)
     if (!ok) throw new Error('The push service rejected the test message.')
     return { ok }
   }
@@ -243,7 +290,7 @@ export class Engine {
           // not stop the alerts for everyone else at this station.
           try {
             summary.sent += await this.checkSwings(row, events, nowDate)
-            summary.sent += await this.checkSurge(row, reading)
+            summary.sent += await this.checkSurge(row, reading, now)
           } catch (e) {
             summary.errors++
             this.log(`station ${stationId} subscription ${String(row.id).slice(0, 8)}: ${e.message}`)
@@ -270,7 +317,7 @@ export class Engine {
         body: `${a.rising ? 'Rise' : 'Fall'} of ${a.size.toFixed(1)} ft: ${a.rising ? 'LW' : 'HW'} ${formatStationTime(a.from.local, { withDay: false })} to ${a.rising ? 'HW' : 'LW'} ${formatStationTime(a.to.local, { withDay: false })}.`,
         tag: `${row.station_id}:${a.from.time.toISOString()}`, // same tag as the app, so no duplicates
         url: this.stationUrl(row.station_id),
-      })
+      }, now.getTime())
       if (ok) {
         this.sql.exec('INSERT OR REPLACE INTO sent (sub_id, key, at) VALUES (?, ?, ?)', row.id, key, now.getTime())
         sent++
@@ -281,7 +328,7 @@ export class Engine {
 
   // Same rule as the app: notify once when the gauge crosses the level; the episode
   // ends when the water eases below 75% of the level or flips direction.
-  async checkSurge(row, reading) {
+  async checkSurge(row, reading, now) {
     const { surgeFeet } = JSON.parse(row.settings)
     if (surgeFeet == null || reading?.diff == null || reading.ageMs > MAX_READING_AGE_MS) return 0
     const dir = reading.diff > 0 ? 'above' : 'below'
@@ -297,7 +344,7 @@ export class Engine {
       body: `The tide gauge reads ${Math.abs(reading.diff).toFixed(1)} ft ${dir} prediction: ${dir === 'above' ? 'wind set-up or storm surge' : 'offshore wind blowing the water out'}.`,
       tag: `${row.station_id}:surge`,
       url: `${this.stationUrl(row.station_id)}&mode=live`,
-    })
+    }, now)
     if (!ok) return 0
     this.sql.exec('INSERT OR REPLACE INTO surge (sub_id, dir, at) VALUES (?, ?, ?)', row.id, dir, Date.now())
     return 1

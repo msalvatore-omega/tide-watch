@@ -94,7 +94,7 @@ npm run dev
 ```
 
 ```bash
-npm test        # 92 unit tests: tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, tide calendar, changelog
+npm test        # 110 unit tests: what happens when a source fails, tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, tide calendar, changelog
 ```
 
 `npm run dev` also prints a Network URL you can open on a phone on the same Wi-Fi.
@@ -119,6 +119,8 @@ alerts while the app is closed, and answer free-form questions with AI.
   app's own logic (`src/alerts.js`, `src/surge.js`), so alerts match the app.
 - Subscriptions, settings and "already sent" state live in one SQLite-backed
   Durable Object. The VAPID key pair is generated on first use and never leaves it.
+- Alerts are sent only to the browsers' own push services (`PUSH_HOSTS` in `engine.js`),
+  one address can add 10 devices a day, and a device that keeps failing is dropped.
 - Web Push encryption (RFC 8291) and VAPID (RFC 8292) use WebCrypto only.
 
 Endpoints: `GET /vapid`, `POST /subscribe`, `POST /unsubscribe`, `POST /test`, `GET /health`.
@@ -134,7 +136,7 @@ the `ANTHROPIC_API_KEY` secret is set (repository secret of the same name, or
 ```bash
 cd server
 npm install
-npm test          # 18 tests: push crypto vs independent libraries, alert engine and AI flow with real NOAA data
+npm test          # 22 tests: push crypto vs independent libraries, alert engine and AI flow with real NOAA data
 npx wrangler dev  # local server on :8787 (add --test-scheduled, then GET /__scheduled)
 ```
 

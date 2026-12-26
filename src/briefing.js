@@ -96,10 +96,11 @@ export const PRESETS = [
     icon: 'wave',
     short: 'Flooding?',
     label: 'Any coastal flooding this week?',
-    answer({ now, events, flood, live }) {
+    answer({ now, events, flood, floodFailed, live }) {
       const highs = upcoming(events, now, 7).filter((e) => e.type === 'H')
       if (!highs.length) return 'No predictions available for the coming week.'
       const top = highs.reduce((a, b) => (b.height > a.height ? b : a))
+      if (!flood && floodFailed) return `The flood stages for this station couldn't be loaded just now. The highest predicted high water this week is ${ft(top.height)} on ${time(top, true)}.`
       if (!flood) return `NOAA publishes no flood stages for this station. The highest predicted high water this week is ${ft(top.height)} on ${time(top, true)}.`
       const hits = highs.filter((e) => floodStage(e.height, flood))
       if (hits.length) {

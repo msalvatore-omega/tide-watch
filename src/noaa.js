@@ -17,23 +17,29 @@ async function getJson(url) {
   const res = await fetch(url)
   // NOAA reports "no data for this station" as HTTP 400 with a JSON error body.
   const json = await res.json().catch(() => null)
-  if (!json) throw new Error(`NOAA returned HTTP ${res.status}`)
+  if (!json) {
+    const err = new Error(`NOAA returned HTTP ${res.status}`)
+    err.noData = res.status === 404 // nothing published there, as opposed to a fault
+    throw err
+  }
   if (json.error) {
     // NOAA answered but has no such data (e.g. no live gauge) — not a network problem.
+    // (A server error can carry the same kind of message: that is a fault, worth retrying.)
     const err = new Error(json.error.message)
-    err.noData = true
+    err.noData = !(res.status >= 500)
     throw err
   }
   return json
 }
 
 /**
- * High/low tide predictions from yesterday through ~30 days out
+ * High/low tide predictions from yesterday through at least 30 days out
  * Fetched twice: once in GMT (for exact math against "now") and once in station
  * local time (so times are shown the way locals read them, wherever the viewer is).
- * (31 days covers a full spring/neap cycle, the baseline for swing alerts.)
+ * (A month covers a full spring/neap cycle, the baseline for swing alerts. 34 days are
+ * asked for so that 30 whole days are still ahead a day or two later.)
  */
-export async function fetchHiLo(stationId, { backHours = 24, range = 744 } = {}) {
+export async function fetchHiLo(stationId, { backHours = 24, range = 816 } = {}) {
   const begin = new Date(Date.now() - backHours * 3600e3)
   const base =
     `${DATA_API}?product=predictions&interval=hilo&datum=MLLW&units=english&format=json` +
@@ -247,26 +253,36 @@ export async function fetchYesterday(stationId) {
 
 /**
  * Latest weather at a gauge: wind (knots), water and air temperature (°F) and air
- * pressure (mb, with the change over ~3 hours). Each is null if the gauge lacks it.
+ * pressure (mb, with the change over ~3 hours). Each is null if the gauge lacks it. When
+ * a request fails, the last reading had from that sensor is given again: each carries its
+ * own time, so the page can say how old it is and drop it once it is too old.
  */
+const lastWeather = new Map() // station id → the last conditions given
 export async function fetchConditions(stationId) {
   const base = `${DATA_API}?units=english&time_zone=gmt&format=json&station=${encodeURIComponent(stationId)}&application=${APP_NAME}`
-  const latest = (product) => getJson(`${base}&product=${product}&date=latest`).then((j) => j.data?.at(-1) ?? null, () => null)
+  const failed = [] // asked for and not answered, as opposed to "this gauge has none"
+  const ask = (key, url) => getJson(url).then((j) => j.data ?? [], (e) => { if (!e.noData) failed.push(key); return [] })
+  const latest = (key, product) => ask(key, `${base}&product=${product}&date=latest`).then((rows) => rows.at(-1) ?? null)
   const [wind, water, air, pressure] = await Promise.all([
-    latest('wind'),
-    latest('water_temperature'),
-    latest('air_temperature'),
-    getJson(`${base}&product=air_pressure&begin_date=${sixMinBegin(3)}&range=4`).then((j) => j.data ?? [], () => []),
+    latest('wind', 'wind'),
+    latest('waterTemp', 'water_temperature'),
+    latest('airTemp', 'air_temperature'),
+    ask('pressure', `${base}&product=air_pressure&begin_date=${sixMinBegin(3)}&range=4`),
   ])
   const num = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v))
   const time = (r) => (r ? new Date(r.t.replace(' ', 'T') + ':00Z') : null)
   const p = pressure.filter((r) => num(r.v) != null)
-  return {
+  const out = {
     wind: wind && num(wind.s) != null ? { knots: num(wind.s), gust: num(wind.g), dir: wind.dr, deg: num(wind.d), time: time(wind) } : null,
     waterTemp: water && num(water.v) != null ? { f: num(water.v), time: time(water) } : null,
     airTemp: air && num(air.v) != null ? { f: num(air.v), time: time(air) } : null,
     pressure: p.length ? { mb: num(p.at(-1).v), change3h: p.length > 1 ? num(p.at(-1).v) - num(p[0].v) : null, time: time(p.at(-1)) } : null,
   }
+  const kept = lastWeather.get(stationId)
+  if (failed.length === 4 && !kept) throw new Error('NOAA could not be reached for the weather at this gauge.')
+  for (const key of failed) out[key] = kept?.[key] ?? null
+  lastWeather.set(stationId, out)
+  return out
 }
 
 // ---------- Flood levels and history ----------
@@ -310,18 +326,40 @@ export const fetchDatums = (stationId) =>
  * NOAA flood thresholds in feet above MLLW: { minor, moderate, major }, or null when
  * the station has none. NOAA publishes them on the station datum, so we subtract MLLW.
  * Prefers NOAA (NOS) high-tide-flooding levels, else the National Weather Service's.
+ * A copy is kept on the device for when the request fails: these levels rarely change.
+ * With no copy either, it throws: "not known" must not pass for "this station has none".
  */
 export const fetchFloodLevels = (stationId) =>
   once(`flood:${stationId}`, async () => {
-    const [fl, datums] = await Promise.all([mdapi(stationId, 'floodlevels'), fetchDatums(stationId)])
-    if (!datums) return null
-    const level = (k) => {
-      const v = fl[`nos_${k}`] ?? fl[`nws_${k}`]
-      return v == null ? null : Math.round((v - datums.mllwStnd) * 100) / 100
+    const key = `tidely.flood.${stationId}.v1`
+    try {
+      const levels = await askFloodLevels(stationId)
+      if (levels) cache.set(key, levels)
+      return levels
+    } catch (e) {
+      if (e.noData) return null
+      const saved = cache.get(key, 365 * 24 * HOUR)
+      if (saved) return saved
+      throw e
     }
-    const out = { minor: level('minor'), moderate: level('moderate'), major: level('major') }
-    return out.minor == null ? null : out
   })
+
+// Asked for as part of the station's record, which is answered for every station. The flood
+// levels have an address of their own, but for a station without any NOAA answers it with an
+// error page that browsers hide from the app, just like a lost connection.
+async function askFloodLevels(stationId) {
+  const j = await getJson(`${META_API}/stations/${encodeURIComponent(stationId)}.json?expand=floodlevels,datums&units=english`)
+  const s = j.stations?.[0]
+  const fl = s?.floodlevels
+  const mllw = s?.datums?.datums?.find((d) => d.name === 'MLLW')?.value
+  if (!fl || mllw == null) return null
+  const level = (k) => {
+    const v = fl[`nos_${k}`] ?? fl[`nws_${k}`]
+    return v == null ? null : Math.round((v - mllw) * 100) / 100
+  }
+  const out = { minor: level('minor'), moderate: level('moderate'), major: level('major') }
+  return out.minor == null ? null : out
+}
 
 const num = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v))
 const toTime = (t) => new Date(t.replace(' ', 'T') + ':00Z')

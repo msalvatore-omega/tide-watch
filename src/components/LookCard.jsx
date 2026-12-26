@@ -1,6 +1,6 @@
 // Look back: what the gauge measured against what was predicted, at one moment in the
 // past. Shared by the Now graph and today's curve on the Week page.
-import { ft, seriesAt, heightAt } from '../tides.js'
+import { ft, seriesAt, heightAt, GAUGE_GAP_MS } from '../tides.js'
 import { diffText } from '../surge.js'
 
 export const LOOK_SNAP = 6 * 60e3 // the marker moves in 6-minute steps, the gauge's own
@@ -9,7 +9,7 @@ export const CARD_H = 112
 
 /** { t, obs, pred, diff } at time t (ms); obs is null where the gauge has no reading. */
 export function lookAt(t, { observed, predicted, events }) {
-  const obs = observed?.length ? seriesAt(observed, t) : null
+  const obs = observed?.length ? seriesAt(observed, t, GAUGE_GAP_MS) : null
   const pred = seriesAt(predicted, t) ?? heightAt(events, new Date(t))
   return { t, obs, pred, diff: obs != null && pred != null ? obs - pred : null }
 }

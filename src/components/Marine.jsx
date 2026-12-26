@@ -1,26 +1,37 @@
 // Marine warnings in force and the marine forecast, from the National Weather Service.
 // Warnings are listed first (tap for the detail); the forecast opens on request.
 import Icon from './Icon.jsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fetchMarine, currentAlerts } from '../nws.js'
 import { formatAtStation } from '../tides.js'
 import { Explain } from './Explain.jsx'
 
 const REFRESH_MS = 15 * 60e3
+const RETRY_MS = 60e3 // after a check that failed
 
-/** Warnings and forecast for a station's waters, refreshed every 15 minutes while online. */
+/**
+ * Warnings and forecast for a station's waters, refreshed every 15 minutes while online,
+ * and every minute while a check has failed (see `unchecked` in fetchMarine).
+ */
 export function useMarine(station, online) {
   const [state, setState] = useState(null)
+  const last = useRef(null)
   const lat = station?.lat
   const lng = station?.lng
   const id = station?.id
   useEffect(() => {
     if (lat == null || !online) return
     let cancelled = false
-    const load = () => fetchMarine(lat, lng).then((d) => !cancelled && setState({ id, ...d })).catch(() => {})
+    let timer
+    const load = async () => {
+      const d = await fetchMarine(lat, lng, last.current?.id === id ? last.current : null)
+      if (cancelled) return
+      last.current = { id, ...d }
+      setState(last.current)
+      timer = setTimeout(load, d.unchecked ? RETRY_MS : REFRESH_MS)
+    }
     load()
-    const timer = setInterval(load, REFRESH_MS)
-    return () => { cancelled = true; clearInterval(timer) }
+    return () => { cancelled = true; clearTimeout(timer) }
   }, [id, lat, lng, online])
   // Nothing while offline: a saved warning could be out of date.
   return online && state?.id === id ? state : null
@@ -32,7 +43,7 @@ const tidy = (s) => s.replace(/\n(?!\n)/g, ' ').replace(/ {2,}/g, ' ').trim()
 export default function Marine({ marine, now, offsetMs }) {
   const [open, setOpen] = useState(null)
   if (!marine) return null
-  const alerts = marine.alerts ? currentAlerts(marine.alerts, now) : []
+  const alerts = currentAlerts(marine.alerts, now)
   if (!alerts.length && !marine.forecast.length) return null
   const when = (d) => formatAtStation(d, offsetMs, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
   const shown = alerts.find((a) => a.id === open)
@@ -72,7 +83,7 @@ export default function Marine({ marine, now, offsetMs }) {
         </details>
       )}
       <p className="hint small-print">
-        National Weather Service{marine.zone ? ` · ${marine.zone.name}` : ''} · checked {formatAtStation(marine.fetchedAt, offsetMs)}
+        National Weather Service{marine.zone ? ` · ${marine.zone.name}` : ''} · {marine.unchecked ? 'warnings could not be checked just now' : ''}{marine.unchecked && marine.fetchedAt ? '; last ' : ''}{marine.fetchedAt ? `checked ${formatAtStation(marine.fetchedAt, offsetMs)}` : ''}
       </p>
     </section>
   )

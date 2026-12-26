@@ -16,9 +16,9 @@ globalThis.fetch = async (url) => {
   const u = new URL(url)
   const p = u.searchParams
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
+  if (u.searchParams.get('expand')?.includes('floodlevels')) return json({ stations: [{ floodlevels: { nos_minor: 7.47, nos_moderate: 8.44, nos_major: 9.67 }, datums: { datums: [{ name: 'MLLW', value: 4.11 }] } }] })
   if (u.pathname.endsWith(`/stations/${STATION}.json`)) return json({ stations: [{ id: STATION, name: 'Baltimore', state: 'MD', lat: 39.2667, lng: -76.5783 }] })
   if (u.pathname.endsWith('/datums.json')) return json({ datums: [{ name: 'MLLW', value: 4.11 }, { name: 'MSL', value: 4.9 }] })
-  if (u.pathname.endsWith('/floodlevels.json')) return json({ nos_minor: 7.47, nos_moderate: 8.44, nos_major: 9.67 })
   if (p.get('interval') === 'hilo') return json(fixture(`hilo-${p.get('time_zone')}`))
   if (p.get('product') === 'predictions') return json(fixture('predictions-6min'))
   if (p.get('product') === 'water_level') return json(fixture('water_level'))

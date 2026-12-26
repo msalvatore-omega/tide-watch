@@ -1,35 +1,48 @@
 // The Map tab: every tide station on a map, each gauge labelled with the height of tide
 // it is reading now. Tap a station for its tide and conditions, then make it your
 // station or star it.
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fetchAllStations, fetchLiveStations } from '../noaa.js'
 import { Explain } from './Explain.jsx'
-
-const StationMap = lazy(() => import('./StationMap.jsx')) // the map library loads only when asked for
 
 export default function MapTab({ station, onPick, isFavorite, onToggleFavorite }) {
   const [stations, setStations] = useState(null)
   const [liveIds, setLiveIds] = useState(null)
   const [liveOnly, setLiveOnly] = useState(true)
-  const [me, setMe] = useState(null)
+  const [me, setMe] = useState(null) // { lat, lng, accuracy, fix }: `fix` counts, so asking again from the same spot still re-centres
   const [locating, setLocating] = useState(false)
   const [message, setMessage] = useState('')
 
+  // The map library is a file of its own, loaded only here. It can fail to arrive (no
+  // signal, or a page left open while a new version was published): that must not take
+  // the rest of the app down with it.
+  const [StationMap, setStationMap] = useState(null)
+  const [mapFailed, setMapFailed] = useState(false)
   useEffect(() => {
     let cancelled = false
-    fetchAllStations().then((s) => !cancelled && setStations(s)).catch((e) => !cancelled && setMessage(`Couldn't load the station list: ${e.message}`))
-    fetchLiveStations().then((list) => !cancelled && setLiveIds(new Set(list.map((s) => s.id)))).catch(() => {})
+    import('./StationMap.jsx').then((m) => !cancelled && setStationMap(() => m.default), () => !cancelled && setMapFailed(true))
     return () => { cancelled = true }
   }, [])
+
+  const [tries, setTries] = useState(0)
+  const [listFailed, setListFailed] = useState(false)
+  const [gaugesFailed, setGaugesFailed] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    fetchAllStations().then((s) => !cancelled && setStations(s), () => !cancelled && setListFailed(true))
+    fetchLiveStations().then((list) => !cancelled && setLiveIds(new Set(list.map((s) => s.id))), () => !cancelled && setGaugesFailed(true))
+    return () => { cancelled = true }
+  }, [tries])
+  const retry = () => { setListFailed(false); setGaugesFailed(false); setTries((n) => n + 1) }
 
   const locate = () => {
     if (!navigator.geolocation) return setMessage('Your browser does not share location.')
     setLocating(true)
     setMessage('')
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }); setLocating(false) },
+      (pos) => { setMe((old) => ({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, fix: (old?.fix ?? 0) + 1 })); setLocating(false) },
       (e) => { setMessage(e.code === 1 ? 'Location permission was denied.' : `Couldn't get your location (${e.message}).`); setLocating(false) },
-      { timeout: 15000, maximumAge: 600000 },
+      { timeout: 15000, maximumAge: 60000 },
     )
   }
 
@@ -41,15 +54,25 @@ export default function MapTab({ station, onPick, isFavorite, onToggleFavorite }
         <Explain id="map" />
       </div>
       <label className="check live-filter">
-        <input type="checkbox" checked={liveOnly} onChange={(e) => setLiveOnly(e.target.checked)} />
+        <input type="checkbox" checked={liveOnly && !gaugesFailed} disabled={gaugesFailed} onChange={(e) => setLiveOnly(e.target.checked)} />
         Tide gauges only <span className="hint-inline">(untick to add stations with predictions only)</span>
       </label>
       {message && <p className="hint">{message}</p>}
-      <Suspense fallback={<p className="hint">Loading the map…</p>}>
-        {stations
-          ? <StationMap tall stations={stations} liveIds={liveIds} liveOnly={liveOnly} center={me ?? home} me={me} currentId={station?.id} onLocate={locate} locating={locating} onPick={onPick} isFavorite={isFavorite} onToggleFavorite={onToggleFavorite} />
-          : !message && <p className="hint">Loading stations…</p>}
-      </Suspense>
+      {mapFailed && (
+        <p className="error" role="alert">
+          Couldn’t load the map. <button type="button" className="link" onClick={() => location.reload()}>Try again</button>
+        </p>
+      )}
+      {!mapFailed && (listFailed || gaugesFailed) && (
+        <p className="error" role="alert">
+          {listFailed ? 'Couldn’t load the list of stations.' : 'Couldn’t find out which stations have a tide gauge, so all of them are shown.'}{' '}
+          <button type="button" className="link" onClick={retry}>Try again</button>
+        </p>
+      )}
+      {!mapFailed && !listFailed && (!stations || !StationMap) && <p className="hint">Loading the map…</p>}
+      {stations && StationMap && (
+        <StationMap tall stations={stations} liveIds={liveIds} liveOnly={liveOnly && !gaugesFailed} gaugesFailed={gaugesFailed} center={me ?? home} me={me} currentId={station?.id} onLocate={locate} locating={locating} onPick={onPick} isFavorite={isFavorite} onToggleFavorite={onToggleFavorite} />
+      )}
     </section>
   )
 }

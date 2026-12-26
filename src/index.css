@@ -1792,3 +1792,10 @@ header h1 { order: 1; }
   .wind-name { display: none; }
 }
 .strip-row.yesterday .strip-day { color: var(--muted); }
+
+/* ---------- Something could not be checked; wind read elsewhere or a while ago ---------- */
+.unchecked { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border: 1px dashed var(--warn-line); border-radius: 14px; color: var(--ink); font-size: 0.9rem; line-height: 1.35; }
+.unchecked .icon { flex: none; color: var(--warn-ink); }
+.hero-wind:has(.wind-from) { flex-wrap: wrap; row-gap: 6px; }
+.hero-wind:has(.wind-from) .wind-more { flex: 1 1 0; }
+.wind-from { flex: 1 0 100%; padding-left: 6px; font-size: 0.85rem; font-weight: 600; line-height: 1.3; }

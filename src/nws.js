@@ -6,7 +6,11 @@ const API = 'https://api.weather.gov'
 
 async function getJson(url) {
   const res = await fetch(url, { headers: { Accept: 'application/geo+json' } })
-  if (!res.ok) throw new Error(`National Weather Service returned ${res.status}`)
+  if (!res.ok) {
+    const err = new Error(`National Weather Service returned ${res.status}`)
+    err.status = res.status
+    throw err
+  }
   return res.json()
 }
 
@@ -52,31 +56,41 @@ export function currentAlerts(features, now) {
     .filter((a) => (seen.has(a.event) ? false : seen.add(a.event)))
 }
 
-/** { zone, alerts (raw features), forecast: [{ name, text }], updated } for a point. */
-export async function fetchMarine(lat, lng) {
-  const zone = await marineZone(lat, lng).catch(() => null)
+// Places the service doesn't cover are answered with 400 or 404: no warnings to be had
+// there, as opposed to a check that failed.
+const notCovered = (e) => { if (e.status === 400 || e.status === 404) return null; throw e }
+
+/**
+ * { zone, alerts (raw features), forecast: [{ name, text }], updated, fetchedAt, unchecked }
+ * for a point. A failed check must never look like "no warnings": `unchecked` is true when
+ * any part of it failed, the warnings from `previous` (the last result for this point) are
+ * then kept alongside any new ones, and `fetchedAt` stays at the last complete check (null
+ * if there has been none). Never throws.
+ */
+export async function fetchMarine(lat, lng, previous = null) {
   const point = `${lat.toFixed(3)},${lng.toFixed(3)}`
+  const [zoned] = await Promise.allSettled([marineZone(lat, lng).catch(notCovered)])
+  const zone = zoned.status === 'fulfilled' ? zoned.value : previous?.zone ?? null
   // Warnings for the water (the marine zone) and for the shore at the station itself
   // (coastal flood advisories are issued for the land).
-  const [alerts, forecast] = await Promise.allSettled([
-    Promise.allSettled([
-      zone ? getJson(`${API}/alerts/active?zone=${zone.id}`) : Promise.resolve({ features: [] }),
-      getJson(`${API}/alerts/active?point=${point}`),
-    ]).then((both) => {
-      if (both.every((r) => r.status === 'rejected')) throw both[0].reason
-      const byId = new Map()
-      for (const r of both) for (const f of r.status === 'fulfilled' ? r.value.features ?? [] : []) byId.set(f.properties?.id, f)
-      return { features: [...byId.values()] }
-    }),
-    zone ? getJson(`${API}/zones/forecast/${zone.id}/forecast`) : Promise.resolve(null),
+  const [water, shore, forecast] = await Promise.allSettled([
+    zone ? getJson(`${API}/alerts/active?zone=${zone.id}`).catch(notCovered) : Promise.resolve(null),
+    getJson(`${API}/alerts/active?point=${point}`).catch(notCovered),
+    zone ? getJson(`${API}/zones/forecast/${zone.id}/forecast`).catch(notCovered) : Promise.resolve(null),
   ])
-  if (alerts.status === 'rejected' && forecast.status === 'rejected') throw alerts.reason
+  const unchecked = [zoned, water, shore].some((r) => r.status === 'rejected')
+  const byId = new Map()
+  const add = (features) => { for (const f of features ?? []) byId.set(f.properties?.id, f) }
+  if (unchecked) add(previous?.alerts)
+  for (const r of [water, shore]) if (r.status === 'fulfilled') add(r.value?.features)
   const fc = forecast.status === 'fulfilled' ? forecast.value?.properties : null
+  const keepForecast = forecast.status === 'rejected' || (unchecked && !zone)
   return {
     zone,
-    alerts: alerts.status === 'fulfilled' ? alerts.value.features ?? [] : null,
-    forecast: (fc?.periods ?? []).map((p) => ({ name: p.name, text: p.detailedForecast })),
-    updated: fc?.updated ? new Date(fc.updated) : null,
-    fetchedAt: new Date(),
+    alerts: [...byId.values()],
+    forecast: keepForecast ? previous?.forecast ?? [] : (fc?.periods ?? []).map((p) => ({ name: p.name, text: p.detailedForecast })),
+    updated: keepForecast ? previous?.updated ?? null : fc?.updated ? new Date(fc.updated) : null,
+    fetchedAt: unchecked ? previous?.fetchedAt ?? null : new Date(),
+    unchecked,
   }
 }

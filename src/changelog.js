@@ -11,6 +11,22 @@
 
 export const CHANGELOG = [
   {
+    version: '3.12.1',
+    date: '2026-12-26',
+    title: 'Steadier when a source fails',
+    changes: [
+      { kind: 'fixed', text: 'If marine warnings or coastal flood levels cannot be checked, the page now says so and keeps trying every minute. Before, a failed check looked the same as "no warnings".' },
+      { kind: 'fixed', text: 'The wind at the top of the page now says when it was read at another station, and how far away that is, and shows the time of the reading once it is more than half an hour old.' },
+      { kind: 'fixed', text: 'Looking back along the graph no longer shows an observed height for times when the gauge was silent, and the red line now has a gap there.' },
+      { kind: 'fixed', text: 'Wind, barometer and temperatures stay on the page when one update fails, instead of disappearing until the next.' },
+      { kind: 'fixed', text: 'The Map page no longer takes the whole app down if the map cannot be loaded, and says so when the list of tide gauges is missing. Its location button also works every time you tap it.' },
+      { kind: 'fixed', text: 'When NOAA has trouble, the tides saved on your device are used, the graph stays up without its finest predictions, and the station search recovers by itself or with Try again.' },
+      { kind: 'fixed', text: 'History counts flooding that happened today, and says when the water is at flood stage now.' },
+      { kind: 'fixed', text: 'An app left open for weeks keeps a full week ahead on the Week page, and a 30-day calendar now always covers 30 days.' },
+      { kind: 'fixed', text: '"Start over" after an error opens the app afresh instead of returning to the station that failed.' },
+    ],
+  },
+  {
     version: '3.12.0',
     date: '2026-12-26',
     title: 'Yesterday on the Week page',

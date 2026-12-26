@@ -59,7 +59,7 @@ globalThis.fetch = async (url, init) => {
 
 let engine
 beforeEach(() => {
-  engine = new Engine(memorySql(), { subject: 'https://example.com/', siteUrl: 'https://example.com/tidely/' })
+  engine = new Engine(memorySql(), { subject: 'https://example.com/', siteUrl: 'https://example.com/tidely/', pushHosts: ['push.example.com'] })
   surgeOffset = 0
   pushStatus = 201
   delivered = []
@@ -182,4 +182,43 @@ test('test notification, rate limited to once a minute', async () => {
   await assert.rejects(engine.test(devices.phone.subscription.endpoint, NOW + 10e3), /wait a minute/)
   await engine.unsubscribe(devices.phone.subscription.endpoint)
   await assert.rejects(engine.test(devices.phone.subscription.endpoint, NOW + 120e3), /not subscribed/)
+})
+
+test('alerts go only to the browsers\' push services', async () => {
+  const strict = new Engine(memorySql(), { subject: 'https://example.com/', siteUrl: 'https://example.com/tidely/' })
+  const to = (endpoint) => strict.subscribe({ subscription: { ...devices.phone.subscription, endpoint }, stationId: STATION }, NOW)
+  for (const bad of ['https://victim.example/x', 'https://fcm.googleapis.com.victim.example/x', 'https://evilpush.apple.com.example/x', 'http://fcm.googleapis.com/x',
+    'https://fcm.googleapis.com:8443/x', 'https://user@fcm.googleapis.com/x', 'https://localhost/x', 'https://notpush.services.mozilla.com/x']) {
+    await assert.rejects(to(bad), /Invalid push subscription/, bad)
+  }
+  for (const good of ['https://fcm.googleapis.com/fcm/send/a', 'https://updates.push.services.mozilla.com/wpush/v2/a', 'https://web.push.apple.com/a', 'https://wns2-by3p.notify.windows.com/w/?token=a']) await to(good)
+  assert.equal(strict.stats().subscriptions, 4)
+})
+
+test('one visitor can add only so many devices in a day; changing one is not counted', async () => {
+  const add = (n, who, now = NOW) => engine.subscribe({ subscription: { ...devices.phone.subscription, endpoint: `https://push.example.com/${n}` }, stationId: STATION }, now, who)
+  for (let i = 0; i < 10; i++) await add(i, 'a')
+  await add(3, 'a') // the same device again
+  await assert.rejects(add(10, 'a'), /Too many devices/)
+  await add(10, 'b')
+  await add(11, 'a', NOW + 86400e3)
+})
+
+test('a device that keeps failing is tried less often, then dropped; one good send clears it', async () => {
+  surgeOffset = 1.5
+  await subscribe(devices.phone, { mode: 'custom', feet: 50, surgeFeet: 1 })
+  const row = () => [...engine.sql.exec('SELECT * FROM subs')][0]
+  const tries = async (now) => { const n = delivered.length; const ok = await engine.push(row(), { title: 't' }, now); return ok ? delivered.length - n : 0 }
+  pushStatus = 500
+  assert.equal(await tries(NOW), 0)
+  pushStatus = 201
+  assert.equal(await tries(NOW + 4 * 60e3), 0, 'waits five minutes first')
+  assert.equal(await tries(NOW + 5 * 60e3), 1)
+  assert.equal([...engine.sql.exec('SELECT * FROM push_fails')].length, 0)
+  pushStatus = 500
+  let t = NOW
+  let sends = 0
+  for (; engine.stats().subscriptions && sends < 500; sends++, t += 5 * 60e3) await engine.push(row(), { title: 't' }, t)
+  assert.equal(engine.stats().subscriptions, 0)
+  assert.ok(t - NOW > 8 * 3600e3, 'an outage of a few hours drops nobody')
 })

@@ -8,7 +8,7 @@ export const CALENDAR_FEEDS = [
   '8570283', // Ocean City Inlet, MD
 ]
 
-export const FEED_DAYS = 30 // how far ahead each feed runs (NOAA's predictions loaded cover 31 days)
+export const FEED_DAYS = 30 // how far ahead each feed runs (the predictions loaded reach past it: see fetchHiLo)
 export const FEED_REFRESH_HOURS = 12 // asked of calendar apps; Outlook checks on its own schedule
 
 /** Where a station's feed is published, relative to the site root. */

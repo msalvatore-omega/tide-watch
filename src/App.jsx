@@ -27,6 +27,7 @@ import { currentAlerts } from './nws.js'
 const DEFAULT_STATION = '8574680' // Baltimore (Fort McHenry), MD
 const STORAGE_KEY = 'tidewatch.station'
 const MAX_READING_AGE_MS = 60 * 60e3 // older gauge readings aren't shown as "now"
+const KEEP_AHEAD_MS = 30.5 * 86400e3 // predictions kept loaded ahead of now (see fetchHiLo)
 const TABS = [
   { id: 'now', label: 'Now', icon: 'wave' },
   { id: 'week', label: 'Week', icon: 'calendar' },
@@ -45,7 +46,11 @@ class ErrorBoundary extends Component {
   static getDerivedStateFromError() { return { failed: true } }
   render() {
     if (!this.state.failed) return this.props.children
-    const home = () => { location.href = location.pathname }
+    // Forget the saved station too: if it is what broke the page, reopening it would again.
+    const home = () => {
+      try { localStorage.removeItem(STORAGE_KEY) } catch { /* nothing saved, then */ }
+      location.href = location.pathname
+    }
     return (
       <main>
         <h1>
@@ -122,7 +127,7 @@ function Tidely() {
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible) }
   }, [])
 
-  // High/low predictions (31 days) and station details.
+  // High/low predictions (a month and a few days) and station details.
   useEffect(() => {
     let cancelled = false
     setError('')
@@ -131,17 +136,30 @@ function Tidely() {
     const refreshing = eventsState?.stationId === stationId
     // If the station's details can't be loaded (e.g. offline), fall back to the favorite's saved name.
     const saved = favs.favorites.find((f) => f.id === stationId)
-    const fallback = { id: stationId, name: saved?.name ?? `Station ${stationId}`, state: saved?.state }
+    // `partial`: its position is missing, so the effect below keeps asking for the rest.
+    const fallback = { id: stationId, name: saved?.name ?? `Station ${stationId}`, state: saved?.state, partial: true }
     Promise.all([fetchHiLo(stationId), fetchStationInfo(stationId).catch(() => fallback)])
       .then(([ev, info]) => {
         if (cancelled) return
         setEvents({ stationId, events: ev })
-        setStation({ ...info, id: stationId })
+        setStation((old) => (info.partial && old?.id === stationId ? old : { ...info, id: stationId }))
         write(STORAGE_KEY, stationId)
       })
       .catch((e) => !cancelled && !refreshing && setError(e.message))
     return () => { cancelled = true }
   }, [stationId, reloadKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Without the station's position there are no marine warnings, sun or moon times: keep
+  // asking until its details arrive.
+  const partial = Boolean(station?.partial)
+  useEffect(() => {
+    if (!partial || !online) return
+    let cancelled = false
+    const ask = () => fetchStationInfo(stationId).then((info) => !cancelled && setStation({ ...info, id: stationId }), () => {})
+    const first = setTimeout(ask, 5000)
+    const timer = setInterval(ask, 60e3)
+    return () => { cancelled = true; clearTimeout(first); clearInterval(timer) }
+  }, [partial, online, stationId])
 
   // Shareable URL: ?station=…&tab=…
   useEffect(() => {
@@ -153,10 +171,11 @@ function Tidely() {
     history.replaceState(null, '', url)
   }, [stationId, tab])
 
-  // Refetch once we're within a day of the end of the loaded predictions: at most once
-  // an hour and only when online, so stale saved data can't cause a reload loop.
+  // Refetch once fewer than 30 days of predictions are left (the longest calendar), which
+  // is every day or two in an app left open: at most once an hour and only when online, so
+  // stale saved data can't cause a reload loop.
   useEffect(() => {
-    if (!events || !online || now <= events.at(-1).time - 24 * 3600e3) return
+    if (!events || !online || events.at(-1).time - now > KEEP_AHEAD_MS) return
     if (Date.now() - lastRefetch.current < 3600e3) return
     lastRefetch.current = Date.now()
     setReloadKey((k) => k + 1)
@@ -184,8 +203,10 @@ function Tidely() {
 
   const tide = events ? tideNow(events, now) : null
   const marine = useMarine(station, online)
-  const marineAlerts = marine?.alerts ? currentAlerts(marine.alerts, now) : []
-  const flood = useFloodLevels(stationId)
+  const marineAlerts = marine ? currentAlerts(marine.alerts, now) : []
+  const { levels: flood, failed: floodFailed } = useFloodLevels(stationId)
+  // Warnings that could not be looked up: said plainly, so silence never passes for "none".
+  const unchecked = online ? [(marine?.unchecked || partial) && 'marine warnings', floodFailed && 'coastal flooding'].filter(Boolean).join(' or ') : ''
   const todayStart = tide ? new Date(Date.parse(`${stationDate(now, tide.offsetMs)}T00:00:00Z`) - tide.offsetMs) : null
   const historyFacts = useHistoryFacts({ stationId, enabled: Boolean(live), level: live?.height, observed: sixData?.observed, flood, todayStart, offsetMs: tide?.offsetMs })
 
@@ -433,6 +454,11 @@ function Tidely() {
       {!error && !events && <div className="skeleton" aria-busy="true">Checking the tides…</div>}
 
       <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+      {tide && unchecked && (tab === 'now' || tab === 'info') && (
+        <p className="unchecked" role="status">
+          <Icon name="warning" /> <span>Couldn’t check for {unchecked} just now. Trying again.{marineAlerts.length > 0 && marine?.unchecked && marine.fetchedAt ? ' Those shown are from an earlier check.' : ''}</span>
+        </p>
+      )}
       {tide && view && tab === 'now' && (
         <>
           {warnings.length > 0 && (
@@ -481,9 +507,9 @@ function Tidely() {
                     <small>{[moon.tides && (moon.tides === 'spring' ? 'springs' : 'neaps'), moonAhead].filter(Boolean).join(' · ')}</small>
                   </div>
                 </div>
-                {wx?.wind && <Wind wind={wx.wind} source={weatherGauge?.name} />}
+                {wx?.wind && <Wind wind={wx.wind} source={weatherGauge?.name} now={now} offsetMs={tide.offsetMs} />}
               </div>
-              {live && <p className="hero-sub">Predicted {ft(live.predicted)}</p>}
+              {live?.predicted != null && <p className="hero-sub">Predicted {ft(live.predicted)}</p>}
               <Explain id="scene" />
             </div>
             {shownChip && <p className={`badge-detail ${shownChip.id}`} role="status">{shownChip.detail}</p>}
@@ -577,11 +603,12 @@ function Tidely() {
               forecastNow={forecastNow}
               alerts={swing.alerts}
               flood={flood}
+              floodFailed={floodFailed}
               surgeFeet={surgeFeet}
               weather={weather.status === 'ok' ? weather.data : null}
             />
           </Fold>
-          {live && <HistoryFacts open={desktop} history={historyFacts} flood={flood} now={now} offsetMs={tide.offsetMs} />}
+          {live && <HistoryFacts open={desktop} height={live.height} history={historyFacts} flood={flood} now={now} offsetMs={tide.offsetMs} />}
           {station && (
             <Fold open={desktop} icon="range" title="Large ranges" hint={swing.alerts?.length ? `${swing.alerts.length} this week` : 'none this week'}>
               <AlertsPanel
@@ -624,6 +651,7 @@ function Tidely() {
   )
 }
 
+const OLD_WIND_MS = 30 * 60e3 // a wind reading older than this has its time shown
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** A row that opens: keeps the secondary panels out of the way until wanted. */
@@ -640,8 +668,13 @@ function Fold({ icon, title, hint, children, open = false }) {
   )
 }
 
-/** The wind now, large, at the top of the page: an arrow the way it blows, speed, gusts and force. */
-function Wind({ wind, source }) {
+/**
+ * The wind now, large, at the top of the page: an arrow the way it blows, speed, gusts and
+ * force; then where it was read, if not at this station, and when, if not just now.
+ */
+function Wind({ wind, source, now, offsetMs }) {
+  const readAt = wind.time && now - wind.time > OLD_WIND_MS ? formatAtStation(wind.time, offsetMs) : null
+  const where = source ? `At ${source}${readAt ? `, ${readAt}` : ''}` : readAt ? `Read at ${readAt}` : null
   const { force, name } = beaufort(wind.knots)
   const knots = Math.round(wind.knots)
   const gust = wind.gust != null && Math.round(wind.gust) > knots ? Math.round(wind.gust) : null
@@ -650,7 +683,7 @@ function Wind({ wind, source }) {
     <div
       className={`hero-wind${force >= 8 ? ' gale' : force >= 6 ? ' strong' : ''}`}
       role="img"
-      aria-label={`Wind ${from}${gust ? `, gusting ${gust}` : ''}, force ${force}, ${name.toLowerCase()}${source ? `. From ${source}` : ''}.`}
+      aria-label={`Wind ${from}${gust ? `, gusting ${gust}` : ''}, force ${force}, ${name.toLowerCase()}${source ? `. From ${source}` : ''}${readAt ? `. Read at ${readAt}` : ''}.`}
     >
       <span className="wind-dial">
         {wind.deg != null && force > 0 ? (
@@ -664,6 +697,7 @@ function Wind({ wind, source }) {
         <b>{gust ? `Gusts ${gust} kt` : 'Wind'}</b>
         <small>Force {force}{force > 0 && <span className="wind-name"> · {name}</span>}</small>
       </span>
+      {where && <span className="wind-from">{where}</span>}
     </div>
   )
 }

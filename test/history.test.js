@@ -26,7 +26,7 @@ beforeEach(async () => {
   calls = mockFetch((u) => {
     const p = u.searchParams
     if (u.pathname.endsWith('/datums.json')) return { datums: [{ name: 'MLLW', value: 4.11 }, { name: 'MSL', value: 4.9 }, { name: 'MHHW', value: 5.76 }] }
-    if (u.pathname.endsWith('/floodlevels.json')) return { nos_minor: 7.47, nos_moderate: 8.44, nos_major: 9.67, nws_minor: 7.5 }
+    if (p.get('expand')?.includes('floodlevels')) return { stations: [{ floodlevels: { nos_minor: 7.47, nos_moderate: 8.44, nos_major: 9.67, nws_minor: 7.5 }, datums: { datums: [{ name: 'MLLW', value: 4.11 }] } }] }
     if (p.get('product') === 'monthly_mean') return { data: MONTHS }
     if (p.get('product') === 'high_low') return HILO[p.get('begin_date')] ? { data: HILO[p.get('begin_date')] } : noData()
     if (p.get('product') === 'hourly_height') return p.get('begin_date') === '19080101' ? { data: [{ t: '1908-01-24 21:00', v: '-5.004' }, { t: '1908-01-25 03:00', v: '-2.0' }] } : noData()

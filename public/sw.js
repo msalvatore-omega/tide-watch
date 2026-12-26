@@ -59,6 +59,9 @@ async function dataRequest(request) {
       await cache.put(key, res.clone())
       trim(cache)
     }
+    // NOAA's server is in trouble: the saved copy is better than its error page.
+    // (Not for 4xx, which is how NOAA says "no such data".)
+    if (res.status >= 500) return (await cache.match(key)) ?? res
     return res
   } catch (err) {
     const saved = await cache.match(key)
@@ -80,6 +83,7 @@ async function shellRequest(request, event) {
   try {
     const res = await withTimeout(fetch(request), NETWORK_TIMEOUT_MS)
     if (res.ok) event.waitUntil(cache.put(key, res.clone()))
+    if (res.status >= 500) return (await cache.match(key, { ignoreVary: true })) ?? res
     return res
   } catch (err) {
     const saved = await cache.match(key, { ignoreVary: true })
@@ -99,6 +103,8 @@ self.addEventListener('fetch', (event) => {
 })
 
 // The page tells us which files it loaded, so the very first visit is saved for offline too.
+// `prune: false` means the list is not complete yet (the map's files come later), so
+// nothing may be dropped on the strength of it.
 self.addEventListener('message', (event) => {
   if (event.data?.type !== 'precache') return
   event.waitUntil(
@@ -111,6 +117,7 @@ self.addEventListener('message', (event) => {
         const res = await fetch(u, { cache: 'reload' }).catch(() => null)
         if (res?.ok) await cache.put(key, res)
       }))
+      if (event.data.prune === false) return
       // Drop assets from older versions of the app.
       for (const req of await cache.keys()) {
         if (new URL(req.url).pathname.includes('/assets/') && !wanted.has(req.url)) await cache.delete(req)
