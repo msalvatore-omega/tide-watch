@@ -481,6 +481,7 @@ function Tidely() {
                     <small>{[moon.tides && (moon.tides === 'spring' ? 'springs' : 'neaps'), moonAhead].filter(Boolean).join(' · ')}</small>
                   </div>
                 </div>
+                {wx?.wind && <Wind wind={wx.wind} source={weatherGauge?.name} />}
               </div>
               {live && <p className="hero-sub">Predicted {ft(live.predicted)}</p>}
               <Explain id="scene" />
@@ -518,7 +519,7 @@ function Tidely() {
                 ))}
               </ul>
             </div>
-            {wx && <Conditions wx={wx} source={weatherGauge?.name} />}
+            {wx && (wx.pressure || wx.waterTemp || wx.airTemp) && <Conditions wx={wx} source={weatherGauge?.name} />}
             {(sun?.sunrise || moonNextText) && (
               <div
                 className="sunmoon"
@@ -545,7 +546,7 @@ function Tidely() {
         </>
       )}
 
-      {tide && tab === 'week' && <WeekTable events={events} now={now} offsetMs={tide.offsetMs} station={station} alerts={swing.alerts} flood={flood} largeRange={swing.threshold} waterTemp={wx?.waterTemp ?? null} waterTempFrom={hasGauge ? null : weatherGauge?.name} />}
+      {tide && tab === 'week' && <WeekTable observed={hasGauge ? sixData.observed : null} predicted={sixData?.predicted} events={events} now={now} offsetMs={tide.offsetMs} station={station} alerts={swing.alerts} flood={flood} largeRange={swing.threshold} waterTemp={wx?.waterTemp ?? null} waterTempFrom={hasGauge ? null : weatherGauge?.name} />}
       {tab === 'map' && <MapTab station={station} onPick={(id) => { setStationId(id); setTab('now') }} isFavorite={favs.isFavorite} onToggleFavorite={favs.toggle} />}
       {tide && view && tab === 'info' && (
         <div className="folds">
@@ -639,34 +640,46 @@ function Fold({ icon, title, hint, children, open = false }) {
   )
 }
 
-/** Present conditions at the gauge: wind, barometer, sea and air, as tiles. */
+/** The wind now, large, at the top of the page: an arrow the way it blows, speed, gusts and force. */
+function Wind({ wind, source }) {
+  const { force, name } = beaufort(wind.knots)
+  const knots = Math.round(wind.knots)
+  const gust = wind.gust != null && Math.round(wind.gust) > knots ? Math.round(wind.gust) : null
+  const from = force === 0 ? 'Calm' : `${wind.dir ?? ''} ${knots} knots`.trim()
+  return (
+    <div
+      className={`hero-wind${force >= 8 ? ' gale' : force >= 6 ? ' strong' : ''}`}
+      role="img"
+      aria-label={`Wind ${from}${gust ? `, gusting ${gust}` : ''}, force ${force}, ${name.toLowerCase()}${source ? `. From ${source}` : ''}.`}
+    >
+      <span className="wind-dial">
+        {wind.deg != null && force > 0 ? (
+          <svg viewBox="-10 -10 20 20" aria-hidden="true" style={{ transform: `rotate(${wind.deg + 180}deg)` }}>
+            <line x1="0" y1="7" x2="0" y2="-3" /><polygon points="0,-9 -5,-1 5,-1" />
+          </svg>
+        ) : <Icon name="wind" size="1.4rem" />}
+      </span>
+      <span className="wind-speed">{force === 0 ? 'Calm' : <>{wind.dir} {knots}<small> kt</small></>}</span>
+      <span className="wind-more">
+        <b>{gust ? `Gusts ${gust} kt` : 'Wind'}</b>
+        <small>Force {force}{force > 0 && <span className="wind-name"> · {name}</span>}</small>
+      </span>
+    </div>
+  )
+}
+
+/** Other conditions at the gauge: barometer, sea and air, as tiles. (Wind is at the top.) */
 function Conditions({ wx, source }) {
   const p = wx.pressure
   const trend = p?.change3h == null ? '' : p.change3h > 1 ? '↗' : p.change3h < -1 ? '↘' : '→'
   const trendWord = trend === '↗' ? 'rising' : trend === '↘' ? 'falling' : trend === '→' ? 'steady' : ''
-  const force = wx.wind ? beaufort(wx.wind.knots).force : null
   const said = [
-    wx.wind && `Wind ${wx.wind.dir ?? ''} ${Math.round(wx.wind.knots)} knots, force ${force}`,
-    p && `barometer ${Math.round(p.mb)} millibars${trendWord ? `, ${trendWord}` : ''}`,
+    p && `Barometer ${Math.round(p.mb)} millibars${trendWord ? `, ${trendWord}` : ''}`,
     wx.waterTemp && `sea ${tempText(wx.waterTemp.f)}`,
     wx.airTemp && `air ${tempText(wx.airTemp.f)}`,
   ].filter(Boolean).join(', ')
   return (
     <div className="conditions" role="img" aria-label={`${said}${source ? `. From ${source}` : ''}.`}>
-      {wx.wind && (
-        <span className="cond-tile">
-          <small>
-            {wx.wind.deg != null && (
-              <svg viewBox="-10 -10 20 20" className="wx-arrow" aria-hidden="true" style={{ transform: `rotate(${wx.wind.deg + 180}deg)` }}>
-                <line x1="0" y1="7" x2="0" y2="-3" /><polygon points="0,-9 -5,-1 5,-1" />
-              </svg>
-            )}
-            Wind
-          </small>
-          <b>{wx.wind.dir} {Math.round(wx.wind.knots)} kt</b>
-          <i>Force {force}</i>
-        </span>
-      )}
       {p && <span className="cond-tile"><small>Barometer</small><b>{Math.round(p.mb)} mb</b>{trendWord && <i>{trend} {trendWord}</i>}</span>}
       {wx.waterTemp && <span className="cond-tile"><small>Sea</small><b>{tempText(wx.waterTemp.f)}</b><i>water</i></span>}
       {wx.airTemp && <span className="cond-tile"><small>Air</small><b>{tempText(wx.airTemp.f)}</b><i>at the gauge</i></span>}

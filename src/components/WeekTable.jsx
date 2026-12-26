@@ -3,11 +3,12 @@
 import Icon from './Icon.jsx'
 import { Explain } from './Explain.jsx'
 import { useState } from 'react'
-import { heightAt, formatStationTime, formatAtStation, offsetAt, stationDate, formatDay, isClock24, isMetric, hNum, ft, formatDuration } from '../tides.js'
+import { heightAt, seriesAt, formatStationTime, formatAtStation, offsetAt, stationDate, formatDay, isClock24, isMetric, hNum, ft, formatDuration } from '../tides.js'
 import { sunTimes, moonPhase } from '../astro.js'
 import { floodStage } from '../history.js'
 import { MoonDisc } from './Instruments.jsx'
 import CalendarExport from './CalendarExport.jsx'
+import WeekLook from './WeekLook.jsx'
 import { useWidth } from './useWidth.js'
 import { useMedia, DESKTOP } from '../useMedia.js'
 
@@ -17,13 +18,19 @@ const TOP = 32 // room for HW labels above the curve
 const BOTTOM = 30 // room for LW labels below it
 const DAY = 86400e3
 
-function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isToday, bigEnds, flood, STRIP_H }) {
+function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isToday, bigEnds, flood, STRIP_H, observed, predicted, before, after }) {
   const start = Date.parse(`${day}T00:00:00Z`) - dayOffset
   const x = (t) => ((t - start) / DAY) * width
   const y = (h) => TOP + (1 - (h - lo) / (hi - lo || 1)) * (STRIP_H - TOP - BOTTOM)
   const pts = []
+  // NOAA's 6-minute forecast where it is loaded (today), easing into the curve drawn
+  // through the highs and lows over its last two hours, as on the Now graph.
+  const fineEnd = predicted?.length ? predicted.at(-1).time.getTime() : 0
   for (let t = start; t <= start + DAY; t += 20 * 60e3) {
-    const h = heightAt(events, new Date(t))
+    const fine = isToday ? seriesAt(predicted, t) : null
+    const coarse = heightAt(events, new Date(t))
+    const w = fine == null ? 0 : coarse == null ? 1 : Math.min(1, (fineEnd - t) / 7200e3)
+    const h = fine == null ? coarse : w * fine + (1 - w) * (coarse ?? 0)
     if (h != null) pts.push([t, h])
   }
   if (pts.length < 2) return <svg width={width} height={STRIP_H} />
@@ -32,7 +39,7 @@ function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isTod
   const label = `${formatDay(day)}: ` + list.map((e) => `${e.type === 'H' ? 'high' : 'low'} water ${formatStationTime(e.local, { withDay: false })} ${ft(e.height)}`).join(', ') +
     (sun?.sunrise ? `. Sunrise ${formatAtStation(sun.sunrise, dayOffset)}, sunset ${formatAtStation(sun.sunset, dayOffset)}.` : '.')
 
-  return (
+  const strip = (
     <svg width={width} height={STRIP_H} role="img" aria-label={label} className="strip">
       {/* night: before sunrise and after sunset */}
       {sun?.sunrise && <rect x="0" y="0" width={Math.max(0, x(sun.sunrise))} height={STRIP_H} className="strip-night" />}
@@ -58,6 +65,13 @@ function DayStrip({ day, events, list, sun, dayOffset, width, lo, hi, now, isTod
         )
       })}
     </svg>
+  )
+  if (!isToday) return strip
+  return (
+    <>
+      {strip}
+      <WeekLook start={start} now={now} width={width} height={STRIP_H} x={x} y={y} events={events} observed={observed} predicted={predicted} offsetMs={dayOffset} before={before} after={after} />
+    </>
   )
 }
 
@@ -94,7 +108,7 @@ function DaySummary({ list, sun, dayOffset, bigEnds, flood }) {
   )
 }
 
-export default function WeekTable({ events, now, offsetMs, station, alerts, flood, largeRange, waterTemp, waterTempFrom }) {
+export default function WeekTable({ events, now, offsetMs, station, alerts, flood, observed = null, predicted = null, largeRange, waterTemp, waterTempFrom }) {
   const [view, setView] = useState('chart')
   const [calendar, setCalendar] = useState(false)
   const wide = useMedia(DESKTOP)
@@ -159,7 +173,7 @@ export default function WeekTable({ events, now, offsetMs, station, alerts, floo
               {wide && <small className="strip-moon">{r.moon.name}</small>}
             </div>
             <div className="strip-plot" ref={i === 0 ? ref : undefined}>
-              {width > 0 && <DayStrip {...r} events={events} width={width} lo={lo} hi={hi} now={now} isToday={r.day === today} bigEnds={bigEnds} flood={flood} STRIP_H={wide ? STRIP_H_WIDE : STRIP_H} />}
+              {width > 0 && <DayStrip {...r} events={events} width={width} lo={lo} hi={hi} now={now} isToday={r.day === today} bigEnds={bigEnds} flood={flood} STRIP_H={wide ? STRIP_H_WIDE : STRIP_H} observed={observed} predicted={predicted} before={wide ? 92 : 34} after={wide ? 290 : 36} />}
             </div>
             {wide && <DaySummary {...r} bigEnds={bigEnds} flood={flood} />}
             {!wide && r.list.length > 1 && (() => {

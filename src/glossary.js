@@ -30,9 +30,9 @@ export const EXPLAIN = {
   scene: {
     title: 'The tide now',
     how: [
-      'Any warning for these waters comes first, in the yellow bar at the top: tap it for the National Weather Service\'s words. The big figure is the height of tide now, with tonight\'s moon at the right of the same line; beside the height, whether the tide is flooding, ebbing or at stand, and how far the gauge is running above or below the prediction.',
+      'Any warning for these waters comes first, in the yellow bar at the top: tap it for the National Weather Service\'s words. The big figure is the height of tide now, with tonight\'s moon at the right of the same line; beside the height, whether the tide is flooding, ebbing or at stand, and how far the gauge is running above or below the prediction. The wind comes next, in large figures: the arrow points the way it is blowing, with its direction, speed, gusts and Beaufort force. It turns amber from Force 6 and red from Force 8.',
       'The curve runs from a day ago to 7 days ahead, and opens with the last 9 hours on the left. Slide it sideways with your thumb (on a computer, drag it with the mouse) to look back over the past day or into the coming week, and press Now to come back. The striped scale beneath, like the border of a chart, is the whole span in miniature, one block for every 6 hours: the framed window marks the part on screen and the orange line is now. Drag the window, or tap the scale to jump. The blue dashed line over the shaded water is the prediction, the solid red line is what the gauge has measured, and the orange line is now. Drag the round handle at the top of the now line back through the past day: a card shows the height observed and predicted at that moment, and how far apart they were. Tap × to come back to now. Filled dots mark high water and open dots low water; nights are shaded. Heights above chart datum are marked down the left, with faint lines across, and stay in place as you slide the curve. Flood stage is drawn in once the water comes near it; until then a tag at the top says where it is.',
-      'Beneath the curve, the bar shows how far through this flood or ebb the tide has run, then the next high and low water, the wind, barometer and sea and air temperature at the gauge, and sunrise, sunset and the next moonrise or moonset. Near new and full moon the tides are springs, with larger ranges.',
+      'Beneath the curve, the bar shows how far through this flood or ebb the tide has run, then the next high and low water, the barometer and sea and air temperature at the gauge, and sunrise, sunset and the next moonrise or moonset. Near new and full moon the tides are springs, with larger ranges.',
     ],
     terms: ['height of tide', 'high water', 'low water', 'flood', 'ebb', 'observed', 'predicted', 'flood stage', 'springs', 'neaps', 'chart datum', 'knot', 'barometer'],
   },
@@ -89,7 +89,7 @@ export const EXPLAIN = {
   week: {
     title: 'The week',
     how: [
-      'Each row is one day from midnight to midnight, with the tide drawn as a curve. Light shading is night. Today\'s row is tinted, with an orange line at now.',
+      'Each row is one day from midnight to midnight, with the tide drawn as a curve. Light shading is night. Today\'s row is tinted, with an orange line at now. Drag the round handle on that line back through today to compare the height the gauge observed with the height predicted; tap × to come back to now.',
       'Filled dots are high water and open dots low water, with the time above and the height below. An orange ring marks the end of an unusually large range. On a phone, the figure on the right is the day\'s range, the difference between its highest and lowest water, with a bar to compare the days.',
     ],
     terms: ['high water', 'low water', 'tidal range', 'chart datum'],

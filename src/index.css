@@ -1738,3 +1738,55 @@ header h1 { order: 1; }
 }
 .look-close:hover, .look-close:focus-visible { background: var(--chip); color: var(--ink); }
 :where([data-theme="dark"]) .look-card { box-shadow: 0 4px 16px rgb(0 0 0 / 0.5); }
+
+/* ---------- Wind at the top of the Now page ---------- */
+.hero-main { grid-template-areas: "height moon" "wind wind" "chips chips"; }
+.hero-wind {
+  grid-area: wind; display: flex; align-items: center; gap: 12px; min-width: 0;
+  padding: 8px 14px 8px 8px; border-radius: 14px; background: var(--bg); color: var(--ink);
+}
+.wind-dial { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--panel); border: 1px solid var(--border); }
+.wind-dial > svg:not(.icon) { width: 26px; height: 26px; fill: currentColor; stroke: currentColor; stroke-width: 2.4; }
+.wind-speed { font-family: var(--figures); font-size: 2.4rem; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wind-speed small { font-size: 1.3rem; font-weight: 600; color: var(--muted); }
+.wind-more { display: flex; flex-direction: column; margin-left: auto; min-width: 0; text-align: right; line-height: 1.25; }
+.wind-more b { font-size: 0.95rem; font-weight: 600; white-space: nowrap; }
+.wind-more small { font-size: 0.8rem; color: var(--muted); }
+.hero-wind.strong { background: var(--warn-bg); color: var(--warn-ink); }
+.hero-wind.gale { background: var(--signal-bg); color: var(--signal-ink); }
+.hero-wind.strong small, .hero-wind.gale small { color: inherit; }
+@media (min-width: 700px) {
+  .hero-main { grid-template-columns: auto auto auto minmax(0, 1fr); grid-template-areas: "height chips wind moon"; }
+  .hero-wind { align-self: end; padding: 12px 20px 12px 12px; margin-bottom: 4px; gap: 14px; }
+  .wind-more { margin-left: 4px; text-align: left; }
+}
+@media (min-width: 1080px) {
+  .wind-dial { width: 60px; height: 60px; }
+  .wind-dial > svg:not(.icon) { width: 34px; height: 34px; }
+  .wind-speed { font-size: 3.4rem; }
+  .wind-speed small { font-size: 1.7rem; }
+  .wind-more b { font-size: 1.1rem; }
+  .wind-more small { font-size: 0.9rem; }
+}
+/* Three tiles are left: the barometer takes the full width, sea and air share a row. */
+.conditions .cond-tile:nth-child(1):nth-last-child(n+3) { grid-column: 1 / -1; }
+
+/* ---------- Look back on the Week page ---------- */
+.strip-row.today .strip-plot { position: relative; }
+.week-look { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
+.week-look > .look-grip, .week-look > .look-card { pointer-events: auto; }
+.look-over { position: absolute; left: 0; top: 0; overflow: visible; }
+.look-grip.small .look-knob { width: 22px; height: 22px; margin-left: -11px; top: 1px; font-size: 15px; }
+/* Tablets: height, chips and moon share the first line; the wind has the next to itself. */
+@media (min-width: 700px) and (max-width: 1079px) {
+  .hero-main { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "height chips moon" "wind wind wind"; }
+  .hero-wind { margin-bottom: 0; }
+  .wind-more { margin-left: auto; text-align: right; }
+}
+@media (max-width: 350px) {
+  .hero-wind { gap: 8px; padding-right: 10px; }
+  .wind-dial { width: 36px; height: 36px; }
+  .wind-speed { font-size: 1.9rem; }
+  .wind-speed small { font-size: 1.05rem; }
+  .wind-name { display: none; }
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { heightAt, seriesAt, offsetAt, formatStationTime, formatAtStation, ft, hNum, hUnit, isMetric } from '../tides.js'
 import { sunTimes } from '../astro.js'
 import { useMedia, ROOMY } from '../useMedia.js'
-import { diffText } from '../surge.js'
+import LookCard, { lookAt, lookText, lookKey, clampLook, CARD_W, CARD_H } from './LookCard.jsx'
 
 const PAD = { top: 44, bottom: 50, left: 6, right: 14 }
 const PAST_H = 24 // the graph reaches back a day: the gauge readings loaded for Now cover 26 hours
@@ -11,9 +11,6 @@ const AXIS_W = 40 // the height scale down the left, which stays put while the c
 const SCREEN_H = 33 // hours across one phone-width; wider screens show more, up to 60
 const FUTURE_H = 7 * 24
 const RAIL_GAP = 14 // the time scale under the graph stops this short of the right edge
-const SNAP = 6 * 60e3 // the look-back marker moves in 6-minute steps, the gauge's own
-const CARD_W = 184 // the look-back card (index.css .look-card)
-const CARD_H = 112
 
 /**
  * Tide from a day ago to 7 days ahead, scrolled sideways (one screen is about 33
@@ -207,21 +204,11 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
   // ----- Look back -----
   const nowMs = now.getTime()
   const earliest = Math.max(start, measured.length ? measured[0][0] : start)
-  const clampScrub = (t) => {
-    const snapped = Math.round(t / SNAP) * SNAP
-    if (snapped >= nowMs - SNAP / 2) return null // back at now
-    return Math.max(Math.ceil(earliest / SNAP) * SNAP, snapped)
-  }
-  const predAt = (t) => seriesAt(predicted, t) ?? heightAt(events, new Date(t))
-  const obsAt = (t) => (observed?.length ? seriesAt(observed, t) : null)
+  const clampScrub = (t) => clampLook(t, earliest, nowMs)
   const at = scrub ?? nowMs
   const scrubX = x(at)
-  const look = scrub == null ? null : { t: scrub, obs: obsAt(scrub), pred: predAt(scrub) }
-  if (look) look.diff = look.obs != null && look.pred != null ? look.obs - look.pred : null
-  const lookWhen = (t) => formatAtStation(new Date(t), offsetAt(events, t), { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-  const lookText = look
-    ? `${lookWhen(look.t)}: ${look.obs != null ? `observed ${ft(look.obs)}, ` : 'no gauge reading, '}predicted ${look.pred != null ? ft(look.pred) : 'unknown'}${look.diff != null ? `, ${diffText(look.diff)}` : ''}`
-    : `Now. Drag back to compare what the gauge measured with what was predicted.`
+  const look = scrub == null ? null : lookAt(scrub, { observed, predicted, events })
+  const lookWhen = whenText(at)
   // Pointer: where on the graph, as a time. Near the left edge the graph scrolls back too.
   const fromPointer = (clientX) => {
     const el = scroller.current
@@ -260,14 +247,10 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
       setScrubbing(false)
     },
     onKeyDown: (e) => {
-      const base = scrub ?? nowMs
-      const stepMin = e.shiftKey ? 60 : 6
-      const move = { ArrowLeft: -stepMin, ArrowDown: -stepMin, ArrowRight: stepMin, ArrowUp: stepMin, PageUp: -60, PageDown: 60 }[e.key]
-      if (move != null) setScrub(clampScrub(base + move * 60e3))
-      else if (e.key === 'Home') setScrub(clampScrub(earliest))
-      else if (e.key === 'End' || e.key === 'Escape') setScrub(null)
-      else return
+      const step = lookKey(e)
+      if (step == null) return
       e.preventDefault()
+      setScrub(step === 'now' ? null : clampScrub(step === -Infinity ? earliest : at + step * 60e3))
     },
   }
   gripHandlers.onPointerCancel = gripHandlers.onPointerUp
@@ -380,7 +363,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
         aria-valuemin={Math.round(earliest)}
         aria-valuemax={nowMs}
         aria-valuenow={Math.round(at)}
-        aria-valuetext={lookText}
+        aria-valuetext={lookText(look, lookWhen)}
         {...gripHandlers}
       >
         <span className="look-knob" aria-hidden="true">‹</span>
@@ -388,13 +371,7 @@ export default function TideChart({ events, now, predicted, observed, flood, gau
       </div>
       </div>
       {card && (
-        <div className="look-card" style={{ left: card.left, top: card.top, width: CARD_W }} onPointerDown={(e) => e.stopPropagation()}>
-          <div className="look-when">{lookWhen(look.t)}</div>
-          <div className="look-row obs"><i aria-hidden="true">●</i> Observed <b>{look.obs != null ? ft(look.obs) : '—'}</b></div>
-          <div className="look-row pred"><i aria-hidden="true">○</i> Predicted <b>{look.pred != null ? ft(look.pred) : '—'}</b></div>
-          <div className="look-diff">{look.diff != null ? diffText(look.diff).replace(/^\w/, (c) => c.toUpperCase()) : observed?.length ? 'No gauge reading then' : 'No tide gauge here'}</div>
-          <button type="button" className="look-close" onClick={() => setScrub(null)} aria-label="Back to now">×</button>
-        </div>
+        <LookCard look={look} when={lookWhen} style={{ left: card.left, top: card.top }} hasGauge={Boolean(observed?.length)} onClose={() => setScrub(null)} />
       )}
       {offScale != null && (
         <span className={away ? 'flood-tag beside-now' : 'flood-tag'}>Minor flood {ft(offScale)} ↑ off scale</span>

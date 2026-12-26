@@ -11,6 +11,16 @@
 
 export const CHANGELOG = [
   {
+    version: '3.11.0',
+    date: '2026-12-26',
+    title: 'Wind at the top, and look back on the Week page',
+    changes: [
+      { kind: 'improved', text: 'The wind has moved to the top of the Now page, in large figures beside or beneath the height of tide: an arrow showing the way it is blowing, its direction and speed, gusts and Beaufort force. It turns amber from Force 6 and red from Force 8.' },
+      { kind: 'new', text: 'The Week page has the look-back handle too. Drag the now line back through today to see the height the gauge observed, the height predicted and how far apart they were.' },
+      { kind: 'improved', text: 'Today\'s curve on the Week page is now drawn from NOAA\'s 6-minute predictions, the same as the Now graph.' },
+    ],
+  },
+  {
     version: '3.10.0',
     date: '2026-12-26',
     title: 'Look back along the graph',

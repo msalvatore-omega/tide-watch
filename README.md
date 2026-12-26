@@ -94,7 +94,7 @@ npm run dev
 ```
 
 ```bash
-npm test        # 85 unit tests: tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, tide calendar, changelog
+npm test        # 89 unit tests: tide math, alerts, surge, sun/moon, history, map readings, briefing, weather warnings, tide calendar, changelog
 ```
 
 `npm run dev` also prints a Network URL you can open on a phone on the same Wi-Fi.
